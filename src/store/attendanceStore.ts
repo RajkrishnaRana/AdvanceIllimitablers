@@ -41,9 +41,9 @@ type AuthState = {
     checkInTime: CheckTime | null;
     checkOutTime: CheckTime | null;
     totalTime: CheckTime | null;
-    setCheckInTime: (data: CheckTime) => void;
-    setCheckOutTime: (data: CheckTime) => void;
-    setTotalTime: (data: CheckTime) => void;
+    setCheckInTime: (data: CheckTime | null) => void;
+    setCheckOutTime: (data: CheckTime | null) => void;
+    setTotalTime: (data: CheckTime | null) => void;
 };
 
 export const useAttendanceStore = create<AuthState>()(

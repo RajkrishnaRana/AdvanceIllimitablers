@@ -1,5 +1,5 @@
-import React, {useEffect, useState} from 'react';
-import {StyleSheet, Text, TextInput, View, TouchableOpacity, Keyboard, ScrollView} from 'react-native';
+import React, {useState} from 'react';
+import {StyleSheet, Text, TextInput, View, Keyboard, ScrollView, Image} from 'react-native';
 import {heightPercentageToDP as hp, widthPercentageToDP as wp} from 'react-native-responsive-screen';
 import {trigger} from 'react-native-haptic-feedback';
 import {useMutation, useQueryClient} from '@tanstack/react-query';
@@ -13,6 +13,10 @@ import HalfDayToggle from '../components/HalfDayToggle';
 import {postData} from '../utils/apiHelper';
 import Toast from 'react-native-toast-message';
 import DatePicker from '../components/DatePicker';
+import {useGemini} from '../hooks/useGemini';
+import Animated, {FadeInLeft} from 'react-native-reanimated';
+
+const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 
 const options = {
     enableVibrateFallback: true,
@@ -21,9 +25,10 @@ const options = {
 export default function ApplyForLeaveScreen() {
     const navigation = useNavigation();
     const queryClient = useQueryClient();
+    const {prompt, generateResponse, setPrompt, mailBody, setMailBody, generating, isAiMode} = useGemini();
 
     // ZUSTAND STATES ------------------------------->
-    const {deviceId, email, userData, token} = useAuthStore();
+    const {userData, token, logout} = useAuthStore();
 
     //  CURRENT DATE TO FETCH API ---------------------------------------------------------
     const currentDate = new Date();
@@ -34,21 +39,20 @@ export default function ApplyForLeaveScreen() {
     // LOCAL STATES ------------------------------->
     const [date, setDate] = useState(currentDate);
     const [closeDate, setCloseDate] = useState(currentDate);
-    const [isVisible, setIsVisible] = useState(false);
-    const [isVisible2, setIsVisible2] = useState(false);
+    // const [isVisible, setIsVisible] = useState(false);
+    // const [isVisible2, setIsVisible2] = useState(false);
     const [leaveType, setLeaveType] = useState<{_id: string; name: string}>();
     const [isHalfDay, setIsHalfDay] = useState(false);
-    const [mailBody, setMailBody] = useState('');
     const [loading, setLoading] = useState(false);
 
     // const [remarks, setRemarks] = useState('');
 
-    const [isEditable, setIsEditable] = useState(true);
+    // const [isEditable, setIsEditable] = useState(true);
 
-    const resetState = () => {
-        setCloseDate(date);
-        // setRemarks();
-    };
+    // const resetState = () => {
+    //     setCloseDate(date);
+    //     // setRemarks();
+    // };
 
     //  HANDLE LEAVE APPLICATION ---------------------------------------------------------
     const url = `https://illimitable.in/app/mobile/submit-leave-application.json`;
@@ -87,7 +91,7 @@ export default function ApplyForLeaveScreen() {
 
         try {
             setLoading(true);
-            const res = await postData(url, updatedPostData);
+            const res = await postData(url, updatedPostData, logout);
             console.log('result after submit', res);
 
             if (!res.status) {
@@ -114,7 +118,7 @@ export default function ApplyForLeaveScreen() {
             console.log(error);
             Toast.show({
                 type: 'error',
-                text1: 'Something went wrong !',
+                text1: 'Error applying leave',
                 visibilityTime: 4000,
             });
         } finally {
@@ -125,7 +129,7 @@ export default function ApplyForLeaveScreen() {
     return (
         <View style={styles.container}>
             <CustomTabHeader title="Apply For Leave" />
-            <ScrollView contentContainerStyle={styles.innerContainer}>
+            <ScrollView contentContainerStyle={styles.innerContainer} keyboardShouldPersistTaps="handled">
                 {/* Date Group ---------------------------------------------------------------------> */}
                 <View style={styles.rowHalf}>
                     <View style={styles.inputGroupHalf}>
@@ -168,20 +172,45 @@ export default function ApplyForLeaveScreen() {
                 </View>
 
                 {/* Mail Body */}
-                <View style={styles.inputGroup}>
-                    <Text style={styles.label}>
-                        Leave Reason <Text style={{color: Colors.RED}}>*</Text>
-                    </Text>
-                    <TextInput
-                        style={styles.textInput}
-                        value={mailBody}
-                        placeholder={'Enter Your leave reason ...'}
-                        placeholderTextColor={Colors.GREY}
-                        onChangeText={setMailBody}
-                        multiline
-                        numberOfLines={4}
-                    />
-                </View>
+                {leaveType && (
+                    <View style={styles.inputGroup}>
+                        <Text style={styles.label}>
+                            Leave Reason <Text style={{color: Colors.RED}}>*</Text>
+                        </Text>
+                        <TextInput
+                            style={styles.textInput}
+                            value={mailBody}
+                            placeholder={generating ? 'Generating your mail body...' : 'Enter Your leave reason ...'}
+                            placeholderTextColor={Colors.GREY}
+                            onChangeText={setMailBody}
+                            multiline
+                            numberOfLines={4}
+                        />
+
+                        <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: hp(2), alignItems: 'center'}}>
+                            {isAiMode ? (
+                                <AnimatedTextInput
+                                    entering={FadeInLeft}
+                                    style={[styles.textInput, {minHeight: hp(5), maxHeight: hp(6), width: wp(75)}]}
+                                    value={prompt}
+                                    placeholder={'Enter Your Prompt ...'}
+                                    placeholderTextColor={Colors.GREY}
+                                    onChangeText={setPrompt}
+                                />
+                            ) : (
+                                <View />
+                            )}
+                            <BigButton
+                                children={<Image source={require('../assets/icons/ai.png')} style={styles.aiIcon} />}
+                                customStyle={{width: wp(12), marginTop: 0, borderRadius: 10, height: hp(6)}}
+                                loading={generating}
+                                onPress={generateResponse}
+                                disabled={isAiMode && prompt.length === 0}
+                            />
+                        </View>
+                    </View>
+                )}
+
                 <BigButton
                     title="Apply"
                     loading={loading}
@@ -248,12 +277,12 @@ const styles = StyleSheet.create({
     },
     dropdown: {
         // width: wp(40),
+        flex: 1,
         borderColor: Colors.LIGHT_BLUE,
         borderWidth: wp(0.5),
         borderRadius: wp(10),
         paddingHorizontal: wp(2.6),
-        alignItems: 'center',
-        height: hp(6.8),
+        height: hp(5.8),
     },
     textInput: {
         borderWidth: wp(0.5),
@@ -265,5 +294,10 @@ const styles = StyleSheet.create({
         color: Colors.PRIMARY,
         fontWeight: 'bold',
         minHeight: wp(4.2) * 1.4 * 4,
+    },
+    aiIcon: {
+        height: wp(6),
+        width: wp(6),
+        tintColor: Colors.WHITE,
     },
 });

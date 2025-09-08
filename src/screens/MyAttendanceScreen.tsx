@@ -11,11 +11,10 @@ import WeeklyOffCard from '../components/cards/WeeklyOffCard';
 import {MONTHS} from '../constants/dayMonth';
 import {useQuery} from '@tanstack/react-query';
 import {useRefetchOnFocus} from '../hooks/useRefetchOnWindowFocus';
-import {FlashList} from '@shopify/flash-list';
 
 export default function MyAttendanceScreen() {
     // GLOBAL STATES ------------------------------------>
-    const {deviceId, token} = useAuthStore();
+    const {deviceId, token, logout} = useAuthStore();
 
     // LOCAL STATES ------------------------------------->
     const [showMonth, setShowMonth] = useState(createDateState(new Date()));
@@ -45,7 +44,7 @@ export default function MyAttendanceScreen() {
         };
 
         const url = 'https://illimitable.in/app/mobile/my-attendance.json';
-        const res = await postData(url, payload);
+        const res = await postData(url, payload, logout);
         return res.docs ?? [];
     };
 

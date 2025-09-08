@@ -1,5 +1,4 @@
 import {PERMISSIONS, request, requestNotifications} from 'react-native-permissions';
-import Toast from 'react-native-simple-toast';
 import {AuthorizationStatus, FirebaseMessagingTypes} from '@react-native-firebase/messaging';
 import {getMessaging, requestPermission, getToken, onMessage, subscribeToTopic} from '@react-native-firebase/messaging';
 import notifee, {AndroidImportance, AndroidBadgeIconType, AndroidColor} from '@notifee/react-native';
@@ -7,6 +6,7 @@ import {Platform} from 'react-native';
 import {useNotificationStore} from '../store/notificationStore';
 import {getUniqueId} from 'react-native-device-info';
 import {postData} from '../utils/apiHelper';
+import Toast from 'react-native-toast-message';
 
 const setNotificationDetails = async (token: string) => {
     try {
@@ -18,20 +18,29 @@ const setNotificationDetails = async (token: string) => {
             fcmToken: FCMToken,
             deviceId: id,
         };
+        // console.log(payload);
 
         const url = `https://illimitable.in/app/mobile/save-fcm-token.json`;
         console.log('FCM payload ------------->', payload);
         const res = await postData(url, payload);
 
         if (!res.status) {
-            Toast.show(res.msg, Toast.SHORT);
-            console.error('Error setting FCM token:', res);
-            throw new Error(res.msg);
+            Toast.show({
+                type: 'error',
+                text1: `${res.msg}`,
+                visibilityTime: 4000,
+            });
+            return;
         }
 
         console.log('FCM Token set successfully', res);
     } catch (error) {
         console.error(error);
+        Toast.show({
+            type: 'error',
+            text1: 'Error setting FCM token to the server',
+            visibilityTime: 4000,
+        });
     }
 };
 
@@ -58,7 +67,11 @@ const notificationPermission = async () => {
 
         await requestNotifications(['alert', 'sound']).then(({status, settings}) => {
             if (status !== 'granted') {
-                Toast.show('Notification permission not granted', Toast.SHORT);
+                Toast.show({
+                    type: 'error',
+                    text1: 'Notification permission not granted',
+                    visibilityTime: 4000,
+                });
             }
         });
     } catch (error) {}
@@ -72,6 +85,8 @@ const registerTopic = async (topic: string) => {
         console.error(`Error subscribing to topic "${topic}":`, error);
     }
 };
+
+const timeOnly = (str: string) => str.split(', ')[1];
 
 const displayNotification = () => {
     const messaging = getMessaging(); // Initialize messaging instance
@@ -89,12 +104,47 @@ const displayNotification = () => {
             return;
         }
 
-        // If data message coming, then perform data operation
-        // if (remoteMessage?.data) {
-        // }
+        // If data service message coming, then perform data operation
+        if (remoteMessage?.data?.statusCheck === 'true') {
+            const {attendence, logInTime, logOutTime} = remoteMessage.data;
+            const nowHour = new Date().getHours();
+            const isAM = nowHour < 12;
+
+            let body = '';
+
+            if (attendence === 'true') {
+                body = isAM
+                    ? logInTime
+                        ? `Good 👍,You are already checked-in at ${timeOnly(logInTime as string)}`
+                        : 'Please check-in when you arrive.'
+                    : logOutTime
+                    ? `You are already checked-out at ${timeOnly(logOutTime as string)} 🎉`
+                    : 'Please check-out when you leave.';
+            } else {
+                body = isAM ? 'You are not logged in today, please log in.' : 'You are not logged in today, please log in and then check-out.';
+            }
+
+            const channelId = await notifee.createChannel({
+                id: 'attendance',
+                name: 'Attendance',
+                sound: 'default',
+                vibration: true,
+                vibrationPattern: [300, 500],
+                importance: AndroidImportance.HIGH,
+            });
+
+            await notifee.displayNotification({
+                title: 'Attendance reminder',
+                body,
+                android: {channelId, importance: AndroidImportance.HIGH, pressAction: {id: 'default'}},
+                ios: {sound: 'default', foregroundPresentationOptions: {alert: true, badge: true, sound: true}},
+            });
+
+            return;
+        }
 
         // Display notification if only the notification payload is available
-        if (remoteMessage?.notification || remoteMessage?.data) {
+        if (remoteMessage?.notification || remoteMessage?.data?.type) {
             // Create a channel (required for Android)
             const channelId = await notifee.createChannel({
                 id: 'Alerts',
@@ -107,7 +157,7 @@ const displayNotification = () => {
 
             // Display a notification
             await notifee.displayNotification({
-                title: (remoteMessage?.notification?.title as string) || (remoteMessage?.data?.title as string),
+                title: (remoteMessage?.notification?.title as string) || (remoteMessage?.data?.type as string),
                 body: (remoteMessage?.notification?.body as string) || (remoteMessage?.data?.msg as string),
                 android: {
                     channelId,

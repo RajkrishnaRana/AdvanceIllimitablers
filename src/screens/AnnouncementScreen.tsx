@@ -1,5 +1,5 @@
-import React, {useCallback, useState} from 'react';
-import {View, Text, StyleSheet, ScrollView, ActivityIndicator, TouchableWithoutFeedback, RefreshControl} from 'react-native';
+import React, {useState} from 'react';
+import {View, Text, StyleSheet, ScrollView, TouchableWithoutFeedback} from 'react-native';
 import CustomTabHeader from '../components/CustomTabHeader';
 import {widthPercentageToDP as wp, heightPercentageToDP as hp} from 'react-native-responsive-screen';
 import {Colors} from '../common/colors';
@@ -8,10 +8,11 @@ import {postData} from '../utils/apiHelper';
 import Animated, {useSharedValue, useAnimatedStyle, withSpring} from 'react-native-reanimated';
 import EventCardSmallAnimation from '../components/lottieComponent/EventCardSmallAnimation';
 import {useQuery} from '@tanstack/react-query';
+import {SkaletonView} from 'react-native-skaleton-kit';
 
 const AnnouncementScreen = () => {
     // ZUSTAND STATES ------------------------------------------------
-    const {token, deviceId} = useAuthStore();
+    const {token, deviceId, logout} = useAuthStore();
 
     // LOCAL STATES ------------------------------------------------
     const [revealed, setRevealed] = useState(false);
@@ -26,7 +27,7 @@ const AnnouncementScreen = () => {
             console.log(initialPostData);
 
             const url = 'https://illimitable.in/app/mobile/events-plus.json';
-            const res = await postData(url, initialPostData);
+            const res = await postData(url, initialPostData, logout);
             console.log(res.doc);
             return res;
         } catch (error) {
@@ -56,31 +57,24 @@ const AnnouncementScreen = () => {
         <View style={styles.container}>
             <CustomTabHeader title="Announcements" />
 
-            {isLoading ? (
-                <View
-                    style={{
-                        flex: 1,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                    }}>
-                    <ActivityIndicator
-                        size="large"
-                        color={Colors.LIGHT_BLUE}
-                        // style={styles.loader}
-                    />
-                </View>
-            ) : (
-                <View style={styles.innerContainer}>
-                    {/* Quote Section -------------------------------------------------- */}
+            <View style={styles.innerContainer}>
+                {/* Quote Section -------------------------------------------------- */}
+                {isLoading ? (
+                    <SkaletonView viewHeight={hp(15)} viewWidth={'auto'} style={{borderRadius: wp(4), marginBottom: hp(2)}} />
+                ) : (
                     <View style={styles.card1}>
                         <Text style={styles.sectionTitle}>Daily Quote</Text>
                         <View style={styles.quoteContainer}>
                             <Text style={styles.quoteText}>"{data?.doc?.quote.message}"</Text>
                         </View>
                     </View>
+                )}
 
-                    <Text style={styles.sectionTitleEvent}>Upcoming Events</Text>
+                <Text style={styles.sectionTitleEvent}>Upcoming Events</Text>
 
+                {isLoading ? (
+                    <SkaletonView viewHeight={'auto'} viewWidth={'auto'} style={{borderRadius: wp(4), marginBottom: hp(1), flex: 1}} />
+                ) : (
                     <View
                         style={{
                             flex: 1,
@@ -116,7 +110,12 @@ const AnnouncementScreen = () => {
                             {/* <View style={{height: hp(20)}} /> */}
                         </ScrollView>
                     </View>
-                    {/* Joke Section --------------------------------------------------*/}
+                )}
+
+                {/* Joke Section --------------------------------------------------*/}
+                {isLoading ? (
+                    <SkaletonView viewHeight={hp(16)} viewWidth={'auto'} style={{borderRadius: wp(3), marginBottom: hp(8), marginTop: hp(2)}} />
+                ) : (
                     <TouchableWithoutFeedback onPress={toggleJoke}>
                         <Animated.View style={[styles.card3, animatedStyle]}>
                             <Text style={styles.sectionTitle}>Joke of the Day</Text>
@@ -126,8 +125,8 @@ const AnnouncementScreen = () => {
                             </View>
                         </Animated.View>
                     </TouchableWithoutFeedback>
-                </View>
-            )}
+                )}
+            </View>
         </View>
     );
 };

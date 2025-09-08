@@ -5,7 +5,7 @@ import {useAttendanceStore} from './attendanceStore';
 import {formatTimestampTo12Hour} from '../utils/timeFunctions';
 
 // Create an instance of MMKV
-const storage = new MMKV({id: 'loginData', encryptionKey: 'hunter2'});
+export const storage = new MMKV({id: 'loginData', encryptionKey: 'hunter2'});
 
 // Define the Zustand storage using MMKV
 const zustandStorage: StateStorage = {

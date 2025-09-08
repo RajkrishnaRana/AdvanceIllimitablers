@@ -1,12 +1,10 @@
-import React, {useEffect, useState} from 'react';
+import React, {useState} from 'react';
 import {ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View, Alert} from 'react-native';
 import {widthPercentageToDP as wp, heightPercentageToDP as hp} from 'react-native-responsive-screen';
 import OptionModal from '../../components/modal/OptionModal';
 import {postData} from '../../utils/apiHelper';
 import {useAuthStore} from '../../store/authStore';
-// import Toast from 'react-native-simple-toast';
 import {Colors} from '../../common/colors';
-import useFetch from '../../hooks/useFetch';
 import NoDataFound from '../../components/lottieComponent/NoDataFound';
 import Toast from 'react-native-toast-message';
 import {useQuery, useQueryClient} from '@tanstack/react-query';
@@ -53,13 +51,13 @@ export default function ApprovalsScreen() {
                     deviceId: deviceId,
                     _id: item._id,
                 };
-                const response = await postData('https://illimitable.in/app/mobile/approve-leave.json', apiData);
+                const response = await postData('https://illimitable.in/app/mobile/approve-leave.json', apiData, logout);
                 console.log(response);
 
                 if (!response.status) {
                     Toast.show({
                         type: 'error',
-                        text1: response.msg || 'Something went wrong',
+                        text1: response.msg || 'Error on Approving Leaves',
                         visibilityTime: 4000,
                     });
                     console.log(response.msg);
@@ -77,6 +75,11 @@ export default function ApprovalsScreen() {
                     visibilityTime: 4000,
                 });
             } catch (error) {
+                Toast.show({
+                    type: 'error',
+                    text1: 'Error on Approving Leaves',
+                    visibilityTime: 4000,
+                });
                 console.log(error);
             }
         };

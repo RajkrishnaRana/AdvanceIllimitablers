@@ -1,19 +1,9 @@
-import {
-    Alert,
-    Button,
-    Linking,
-    PermissionsAndroid,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-} from 'react-native';
-import React, {useState} from 'react';
+import {Alert, Button, Linking, PermissionsAndroid, Platform, ScrollView, StyleSheet, Text, View} from 'react-native';
+import React, {useEffect, useState} from 'react';
 import CustomTabHeader from '../components/CustomTabHeader';
 import Geolocation from 'react-native-geolocation-service';
-import {useAuthStore} from '../store/authStore';
-import Toast from 'react-native-simple-toast';
+import {storage, useAuthStore} from '../store/authStore';
+import Toast from 'react-native-toast-message';
 
 type props = {
     latitude: number;
@@ -28,63 +18,26 @@ export default function TestingScreen() {
 
     async function requestLocationPermission() {
         if (Platform.OS === 'android') {
-            const granted = await PermissionsAndroid.request(
-                PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-                {
-                    title: 'Location Permission',
-                    message: 'This app requires access to your location.',
-                    buttonNeutral: 'Ask Me Later',
-                    buttonNegative: 'Cancel',
-                    buttonPositive: 'OK',
-                },
-            );
+            const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION, {
+                title: 'Location Permission',
+                message: 'This app requires access to your location.',
+                buttonNeutral: 'Ask Me Later',
+                buttonNegative: 'Cancel',
+                buttonPositive: 'OK',
+            });
             return granted === PermissionsAndroid.RESULTS.GRANTED;
         }
         return true;
     }
 
-    // async function captureLocation() {
-    //     const hasPermission = await requestLocationPermission();
-    //     if (!hasPermission) {
-    //         Toast.show('Location permission denied', Toast.LONG);
-    //         return;
-    //     }
-
-    //     return new Promise((resolve, reject) => {
-    //         Geolocation.getCurrentPosition(
-    //             position => {
-    //                 const locationData = {
-    //                     env: 'Development', // Development-only parameter
-    //                     deviceId: '4d49a0018cd8d36d', // Replace with actual device ID if needed
-    //                     location: {
-    //                         latitude: position.coords.latitude,
-    //                         longitude: position.coords.longitude,
-    //                         accuracy: position.coords.accuracy,
-    //                     },
-    //                 };
-
-    //                 setLocationArray(prev => [...prev, locationData.location]);
-    //                 resolve(locationData);
-    //             },
-    //             error => {
-    //                 Toast.show('Please enable location', Toast.LONG);
-    //                 // Alert.alert('Location Error', error.message);
-    //                 reject(error);
-    //             },
-    //             {
-    //                 enableHighAccuracy: true, // Ensures better accuracy
-    //                 timeout: 30000, // 30 sec max wait time
-    //                 maximumAge: 1000, // Use cached location if available (1 sec old)
-    //                 distanceFilter: 1, // Get location even for slight movement
-    //             },
-    //         );
-    //     });
-    // }
-
     async function captureLocation() {
         const hasPermission = await requestLocationPermission();
         if (!hasPermission) {
-            Toast.show('Location permission denied', Toast.LONG);
+            Toast.show({
+                type: 'error',
+                text1: 'Location permission denied',
+                visibilityTime: 4000,
+            });
             return;
         }
 
@@ -100,17 +53,15 @@ export default function TestingScreen() {
                 Geolocation.clearWatch(watchId);
 
                 if (bestLocation) {
-                    console.log(
-                        'Returning best available location:',
-                        bestLocation,
-                    );
+                    console.log('Returning best available location:', bestLocation);
                     setLocationArray(prev => [...prev, bestLocation.location]); // ✅ Ensure state is updated
                     resolve(bestLocation);
                 } else {
-                    Toast.show(
-                        'Could not get an accurate location, try again',
-                        Toast.LONG,
-                    );
+                    Toast.show({
+                        type: 'error',
+                        text1: 'Could not get an accurate location',
+                        visibilityTime: 4000,
+                    });
                     reject(new Error('Timeout: No location received'));
                 }
             }, 10000); // Timeout after 10 seconds
@@ -121,15 +72,10 @@ export default function TestingScreen() {
                     const {latitude, longitude, accuracy} = position.coords;
                     locationUpdates++;
 
-                    console.log(
-                        `Update ${locationUpdates}: Lat ${latitude}, Lng ${longitude}, Accuracy ${accuracy}m`,
-                    );
+                    console.log(`Update ${locationUpdates}: Lat ${latitude}, Lng ${longitude}, Accuracy ${accuracy}m`);
 
                     // Store the best available location
-                    if (
-                        !bestLocation ||
-                        accuracy < bestLocation.location.accuracy
-                    ) {
+                    if (!bestLocation || accuracy < bestLocation.location.accuracy) {
                         bestLocation = {
                             env: 'Development',
                             deviceId: deviceId,
@@ -140,21 +86,20 @@ export default function TestingScreen() {
 
                     // If accuracy is within 5m or received 3 updates, resolve immediately
                     if (accuracy <= 5 || locationUpdates >= 1) {
-                        console.log(
-                            'Good accuracy or sufficient updates received, stopping location updates.',
-                        );
+                        console.log('Good accuracy or sufficient updates received, stopping location updates.');
                         clearTimeout(timeoutId);
                         Geolocation.clearWatch(watchId);
-                        setLocationArray(prev => [
-                            ...prev,
-                            bestLocation.location,
-                        ]);
+                        setLocationArray(prev => [...prev, bestLocation.location]);
                         resolve(bestLocation);
                     }
                 },
                 error => {
                     console.error('Location error:', error);
-                    Toast.show('Error getting location', Toast.LONG);
+                    Toast.show({
+                        type: 'error',
+                        text1: 'Error getting location',
+                        visibilityTime: 4000,
+                    });
                     Geolocation.clearWatch(watchId);
                     clearTimeout(timeoutId);
                     reject(error);
@@ -169,15 +114,32 @@ export default function TestingScreen() {
         });
     }
 
-    const openGoogleMaps = (
-        latitude: number | undefined,
-        longitude: number | undefined,
-    ) => {
+    const openGoogleMaps = (latitude: number | undefined, longitude: number | undefined) => {
         const url = `https://www.google.com/maps?q=${latitude},${longitude}`;
-        Linking.openURL(url).catch(err =>
-            console.error('An error occurred', err),
-        );
+        Linking.openURL(url).catch(err => console.error('An error occurred', err));
     };
+
+    const saveData = () => {
+        storage.set('attendance', JSON.stringify(locationArray));
+        Toast.show({
+            type: 'success',
+            text1: 'Data saved successfully',
+            visibilityTime: 4000,
+        });
+    };
+
+    useEffect(() => {
+        const storedData = storage.getString('attendance');
+        if (storedData) {
+            setLocationArray(JSON.parse(storedData));
+            console.log(JSON.parse(storedData));
+            Toast.show({
+                type: 'success',
+                text1: 'Data loaded successfully',
+                visibilityTime: 4000,
+            });
+        }
+    }, []);
 
     return (
         <View style={{flex: 1, backgroundColor: 'white'}}>
@@ -190,18 +152,11 @@ export default function TestingScreen() {
                         <Text>
                             {item.latitude} & {item.longitude}
                         </Text>
-                        <Button
-                            title="Open Map"
-                            onPress={() =>
-                                openGoogleMaps(
-                                    Number(item.latitude),
-                                    Number(item.longitude),
-                                )
-                            }
-                        />
+                        <Button title="Open Map" onPress={() => openGoogleMaps(Number(item.latitude), Number(item.longitude))} />
                     </View>
                 ))}
                 <Button title="Clear" onPress={() => setLocationArray([])} />
+                <Button title="Save" onPress={saveData} />
             </ScrollView>
         </View>
     );

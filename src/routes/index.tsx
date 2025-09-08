@@ -11,18 +11,16 @@ import {memo, useEffect, useState} from 'react';
 import MyAttendanceScreen from '../screens/MyAttendanceScreen';
 import {postData} from '../utils/apiHelper';
 import SplashScreen from '../screens/SplashScreen';
-import Toast2 from 'react-native-simple-toast';
-import {useTokenValidationStore} from '../store/tokenValidationStore';
 import NetInfo from '@react-native-community/netinfo';
 import NoInternetScreen from '../screens/NoInternetScreen';
-import TestingScreen from '../screens/TestingScreen';
 import MyLeaveScreen from '../screens/MyLeaveScreen';
-import MyLeaveScreen2 from '../random/MyLeaveScreen2';
 import AnnouncementScreen from '../screens/AnnouncementScreen';
 import LateScreen from '../screens/LateScreen';
 import ApplyForLeaveScreen from '../screens/ApplyForLeaveScreen';
 import Toast from 'react-native-toast-message';
 import TokenTestScreen from '../screens/TokenTestScreen';
+import {useQueryClient} from '@tanstack/react-query';
+import ProfileScreen from '../screens/ProfileScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -76,13 +74,7 @@ const BottomTabNavigator = () => {
                 name="Testing"
                 component={TestingScreen}
                 options={{
-                    tabBarIcon: ({color, size}) => (
-                        <TabBarIcons
-                            name={bottomTabIcons.myAttendance}
-                            color={color}
-                            size={size}
-                        />
-                    ),
+                    tabBarIcon: ({color, size}) => <TabBarIcons name={bottomTabIcons.myAttendance} color={color} size={size} />,
                 }}
             /> */}
 
@@ -133,7 +125,7 @@ const AppStack = () => {
                 component={ApplyForLeaveScreen}
                 options={{
                     headerShown: false,
-                    animation: 'none', // Removes dimming effect
+                    animation: 'fade_from_bottom', // Removes dimming effect
                 }}
             />
             <Stack.Screen
@@ -144,60 +136,63 @@ const AppStack = () => {
                     animation: 'none', // Removes dimming effect
                 }}
             />
+            <Stack.Screen name="Profile" component={ProfileScreen} options={{headerShown: false, animation: 'fade_from_bottom'}} />
         </Stack.Navigator>
     );
 };
 
 export default function MainRoute() {
-    const retryCount = useTokenValidationStore(s => s.retryCount);
+    const queryClient = useQueryClient();
     const [isLoading, setIsLoading] = useState(true);
-    const {isAuthenticated, token, logout} = useAuthStore();
-    const [isNoInternet, setIsNoInternert] = useState(false);
+    const {isAuthenticated, email, token, logout} = useAuthStore();
+    const [isNoInternet, setIsNoInternet] = useState(false);
 
+    // Token Validation Check ------------------>
     const fetchData = async () => {
         try {
             setIsLoading(true);
             const url = 'https://illimitable.in/app/mobile/validate-token.json';
             const res = await postData(url, {token: token});
 
-            // Toast2.show(`Token : ${token}`, Toast.SHORT);
-
             if (res.tokenExpired === true && token !== null) {
-                // Toast.show('Token Expired got true', Toast.LONG);
-                logout(); // Logout if token is invalid
-            }
-
-            // if (res.status === false) {
-            //     Toast.show('Token is null or empty string', Toast.LONG);
-            // }
-
-            if (res.status) {
-                // Toast.show('Token is valid', Toast.LONG);
-            }
-        } catch (error) {
-            if (error instanceof TypeError && error.message === 'Network request failed') {
-                setIsNoInternert(true);
-            } else {
-                console.error('Token validation error:', error);
                 Toast.show({
-                    type: 'error',
-                    text1: `${error}`,
+                    type: 'info',
+                    text1: 'Token is Expired',
                     visibilityTime: 4000,
                 });
 
-                // Toast.show(`${error}`, Toast.LONG);
+                logout(); // Logout if token is invalid
+                queryClient.clear();
+                return;
+            }
+        } catch (error) {
+            if (error instanceof TypeError && error.message === 'Network request failed') {
+                setIsNoInternet(true);
+            } else {
+                console.error('Token validation error:', error);
+
+                if (email !== null && token !== null) {
+                    Toast.show({
+                        type: 'error',
+                        text1: `${error}`,
+                        visibilityTime: 4000,
+                    });
+                    logout(); // Logout if token validation failed
+                    queryClient.clear();
+                }
             }
         } finally {
             setTimeout(() => {
                 setIsLoading(false); // Hide splash screen after validation
-            }, 500); // Optional delay for splash effect
+            }, 200); // Optional delay for splash effect
         }
     };
 
+    // User Net connection checking event -------------->
     useEffect(() => {
         const checkInternet = NetInfo.addEventListener(state => {
             if (!state.isConnected) {
-                setIsNoInternert(true);
+                setIsNoInternet(true);
             } else {
                 fetchData();
             }
@@ -207,12 +202,7 @@ export default function MainRoute() {
         };
     }, []);
 
-    useEffect(() => {
-        setIsNoInternert(false);
-        fetchData();
-    }, [retryCount]);
-
-    if (isNoInternet) return <NoInternetScreen setIsNoInternert={setIsNoInternert} />;
+    if (isNoInternet) return <NoInternetScreen setIsNoInternet={setIsNoInternet} />;
 
     if (isLoading) {
         return <SplashScreen />; // Show SplashScreen while checking authentication

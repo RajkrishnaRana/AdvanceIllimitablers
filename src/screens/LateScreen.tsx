@@ -11,7 +11,6 @@ import WeeklyOffCard from '../components/cards/WeeklyOffCard';
 import {MONTHS} from '../constants/dayMonth';
 import {useFocusEffect} from '@react-navigation/native';
 import LateCard from '../components/cards/LateCard';
-import Toast from 'react-native-simple-toast';
 import BrokerButton from '../components/segmentControl/BrokerButton';
 import HistoryScreen from './LateScreen/HistoryScreen';
 import ApprovalsScreen from './LateScreen/ApprovalsScreen';

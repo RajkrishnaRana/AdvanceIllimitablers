@@ -11,35 +11,9 @@ import BigButton from '../components/buttons/BigButton';
 import {useAuthStore} from '../store/authStore';
 import {useMutation} from '@tanstack/react-query';
 import {postData} from '../utils/apiHelper';
-// import Toast from 'react-native-simple-toast';
 import LinearGradient from 'react-native-linear-gradient';
 import Toast from 'react-native-toast-message';
 import {setNotificationDetails} from '../services/notificationServices';
-
-// const doc = {
-//     name: 'Rajkrishna Rana',
-//     email: 'rajkrishna@illimitable.in',
-//     code: 'ICPL0017',
-//     token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJfaWQiOiI2NzlkYmZhNWI4YjAwYjA4ZDlmNzlmOTAiLCJ2ZXJzaW9uIjoxLCJpYXQiOjE3Mzk4NzkxMTMsImV4cCI6MTczOTkxODcxM30.cdP5tQBwMGZ4pz0K8zwKuVFi24_ggaXUcu-ALfEd6X8',
-//     leaveTypes: [
-//         {
-//             _id: '67a8961c6fb9da44e02ea989',
-//             name: 'Sick Leave',
-//         },
-//         {
-//             _id: '67a8962f6fb9da44e02ea98a',
-//             name: 'Casual Leave',
-//         },
-//     ],
-//     loginExists: true,
-//     logoutExists: true,
-//     loginTime: 1739855040000,
-//     logoutTime: 1739876516000,
-//     duration: {
-//         hours: 5,
-//         minutes: 57,
-//     },
-// };
 
 // ZOD VALIDATION SCHEMA  ------------>
 const loginSchema = z.object({
@@ -72,22 +46,18 @@ export default function LoginScreen() {
             try {
                 const id = await getUniqueId();
                 setDeviceId(id);
-                // setDeviceId('4d49a0018cd8d36d');
-                console.log({
-                    ...data,
-                    // deviceId: id,
-                    // env: 'Development',
-                    deviceId: '4d49a0018cd8d36d',
-                });
+                // console.log({
+                //     ...data,
+                //     deviceId: id,
+                //     // deviceId: '4d49a0018cd8d36d',
+                // });
 
-                // setDeviceId('4d49a0018cd8d36d');
                 return postData(url, {
                     ...data,
-                    // deviceId: id,
-                    deviceId: '4d49a0018cd8d36d',
+                    deviceId: id,
+                    // deviceId: '4d49a0018cd8d36d',
                 });
             } catch (error) {
-                // Toast.show(`${error}`, Toast.LONG);
                 return Promise.reject(error); // Reject the promise if there's an error
             }
         },
@@ -96,36 +66,28 @@ export default function LoginScreen() {
             if (data.status === false) {
                 Toast.show({
                     type: 'error',
-                    text1: data.msg || 'Something went wrong',
+                    text1: data.msg || 'Error while loading, please try again',
                     visibilityTime: 4000,
                 });
-                // Toast.show(`${data.msg}`, Toast.LONG);
-            } else {
-                // Toast.show({
-                //     type: 'success',
-                //     text1: 'Login successful',
-                //     visibilityTime: 4000,
-                // });
-                // Toast.show('Login successful', Toast.LONG);
-                setNotificationDetails(data?.doc?.token);
-                login({...data?.doc});
-                setTokens(data?.doc?.token);
-                console.log(data?.doc);
-
-                // login(doc);
             }
+
+            // Toast.show({
+            //     type: 'success',
+            //     text1: 'Login successful',
+            //     visibilityTime: 4000,
+            // });
+            login({...data?.doc});
+            setTokens(data?.doc?.token);
+            setNotificationDetails(data?.doc?.token);
+            console.log(data?.doc);
         },
         onError: error => {
             console.log(error);
             Toast.show({
                 type: 'error',
-                text1: 'Check Your Internet Connection or Something went wrong',
+                text1: 'Error while loading, please try again',
                 visibilityTime: 4000,
             });
-            // Toast.show(
-            //     'Check Your Internet Connection or Something went wrong',
-            //     Toast.LONG,
-            // );
         },
     });
 

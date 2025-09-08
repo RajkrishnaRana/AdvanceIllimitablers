@@ -16,6 +16,7 @@ interface CustomDropdownProps {
     customLabelField?: string;
     customValueField?: string;
     search?: boolean;
+    modal?: boolean;
 }
 
 function CustomDropdown({
@@ -30,6 +31,7 @@ function CustomDropdown({
     customLabelField = 'label',
     customValueField = 'value',
     search = false,
+    modal = false,
 }: CustomDropdownProps) {
     const [isFocus, setIsFocus] = useState(false);
 
@@ -54,10 +56,10 @@ function CustomDropdown({
                 placeholderStyle={{fontSize: wp(3.5), color: Colors.BLACK}}
                 itemTextStyle={[{color: Colors.BLACK}]}
                 inputSearchStyle={styles.searchBoxStyle}
-                selectedTextStyle={[customSelectedTextStyle, styles.selectedTextStyle]}
+                selectedTextStyle={[styles.selectedTextStyle, customSelectedTextStyle]}
                 iconStyle={styles.dropdownIcon}
                 activeColor={Colors.LIGHT_GREY}
-                // mode="modal"
+                mode={modal ? 'modal' : 'default'}
                 data={data}
                 search={search}
                 maxHeight={hp(40)}

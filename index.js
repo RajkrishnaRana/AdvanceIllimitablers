@@ -10,6 +10,8 @@ import notifee, {AndroidImportance, AndroidBadgeIconType, AndroidColor, EventTyp
 
 const messaging = getMessaging(); // Initialize messaging instance
 
+const timeOnly = str => str.split(', ')[1];
+
 setBackgroundMessageHandler(messaging, async remoteMessage => {
     console.log('Message handled in the background!', remoteMessage);
 
@@ -18,8 +20,47 @@ setBackgroundMessageHandler(messaging, async remoteMessage => {
         return;
     }
 
+    // If data service message coming, then perform data operation
+    if (remoteMessage?.data?.statusCheck === 'true') {
+        const {attendence, logInTime, logOutTime} = remoteMessage.data;
+        const nowHour = new Date().getHours();
+        const isAM = nowHour < 12;
+
+        let body = '';
+
+        if (attendence === 'true') {
+            body = isAM
+                ? logInTime
+                    ? `Good 👍,You are already checked-in at ${timeOnly(logInTime)}`
+                    : 'Please check-in when you arrive.'
+                : logOutTime
+                ? `You are already checked-out at ${timeOnly(logOutTime)} 🎉`
+                : 'Please check-out when you leave.';
+        } else {
+            body = isAM ? 'You are not logged in today, please log in.' : 'You are not logged in today, please log in and then check-out.';
+        }
+
+        const channelId = await notifee.createChannel({
+            id: 'attendance',
+            name: 'Attendance',
+            sound: 'default',
+            vibration: true,
+            vibrationPattern: [300, 500],
+            importance: AndroidImportance.HIGH,
+        });
+
+        await notifee.displayNotification({
+            title: 'Attendance reminder',
+            body,
+            android: {channelId, importance: AndroidImportance.HIGH, pressAction: {id: 'default'}},
+            ios: {sound: 'default', foregroundPresentationOptions: {alert: true, badge: true, sound: true}},
+        });
+
+        return;
+    }
+
     // If data message coming, then perform data operation
-    if (remoteMessage?.notification || remoteMessage?.data) {
+    if (remoteMessage?.notification || remoteMessage?.data?.type) {
         // Create a channel (required for Android)
         const channelId = await notifee.createChannel({
             id: 'Alerts',
@@ -32,7 +73,7 @@ setBackgroundMessageHandler(messaging, async remoteMessage => {
 
         // Display a notification
         await notifee.displayNotification({
-            title: remoteMessage?.notification?.title || remoteMessage?.data?.title,
+            title: remoteMessage?.notification?.type || remoteMessage?.data?.type,
             body: remoteMessage?.notification?.body || remoteMessage?.data?.msg,
             android: {
                 channelId,

@@ -1,5 +1,5 @@
-import React, {useMemo, useState} from 'react';
-import {View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Animated, RefreshControl, FlatList, InteractionManager} from 'react-native';
+import React, {useMemo, useRef, useState} from 'react';
+import {View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl, FlatList, InteractionManager} from 'react-native';
 import CustomTabHeader from '../components/CustomTabHeader';
 import {widthPercentageToDP as wp, heightPercentageToDP as hp} from 'react-native-responsive-screen';
 import {Colors} from '../common/colors';
@@ -10,8 +10,10 @@ import {postData} from '../utils/apiHelper';
 import {CircularProgress, SmallCircularProgress} from '../components/CircleComponents';
 import SegmentedControl from '../components/SegmentedControl';
 import {useNavigation} from '../hooks/useNavigation';
-import {ANIMATION_DIRECTION, ANIMATION_TYPE, SkaletonView} from 'react-native-skaleton-kit';
 import {useQuery, useQueryClient} from '@tanstack/react-query';
+import Animated, {useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring} from 'react-native-reanimated';
+
+const BUTTON_HEIGHT = 56; // your FAB size
 
 const option = [
     {
@@ -45,7 +47,7 @@ const MyLeaveScreen = () => {
         const url = 'https://illimitable.in/app/mobile/my-leave-balance.json';
         const res = await postData(url, initialPostData, logout);
 
-        return res;
+        return res?.doc;
     };
 
     const {isLoading, error, data} = useQuery({
@@ -66,8 +68,8 @@ const MyLeaveScreen = () => {
     };
 
     // ----- derived numbers (0 while loading) -----
-    const totalLeaves = data?.doc?.totalLeaves ?? 0;
-    const usedLeaves = data?.doc?.usedLeaves ?? 0;
+    const totalLeaves = data?.totalLeaves ?? 0;
+    const usedLeaves = data?.usedLeaves ?? 0;
     const totalLeft = totalLeaves - usedLeaves;
     const totalPct = totalLeaves === 0 ? 0 : (totalLeft / totalLeaves) * 100;
 
@@ -78,10 +80,10 @@ const MyLeaveScreen = () => {
                 {/* Casual Leaves */}
                 <SmallCircularProgress
                     size={wp(15)}
-                    maxCount={data?.doc?.leaveTypes[0]?.maxCount ?? 0}
-                    days={data?.doc?.leaveTypes[0]?.days ?? 0}
-                    color={data?.doc?.leaveTypes[0]?.name === 'Casual Leave' ? '#06D6A0' : '#FF9F1C'}
-                    title={data?.doc?.leaveTypes[0]?.name ?? 'Casual Leave'}
+                    maxCount={data?.leaveTypes[0]?.maxCount ?? 0}
+                    days={data?.leaveTypes[0]?.days ?? 0}
+                    color={data?.leaveTypes[0]?.name === 'Casual Leave' ? '#06D6A0' : '#FF9F1C'}
+                    title={data?.leaveTypes[0]?.name ?? 'Casual Leave'}
                 />
 
                 {/* Leave Balance */}
@@ -98,10 +100,10 @@ const MyLeaveScreen = () => {
                 {/* Sick Leaves */}
                 <SmallCircularProgress
                     size={wp(15)}
-                    maxCount={data?.doc?.leaveTypes[1]?.maxCount ?? 0}
-                    days={data?.doc?.leaveTypes[1]?.days ?? 0}
-                    color={data?.doc?.leaveTypes[1]?.name === 'Casual Leave' ? '#06D6A0' : '#FF9F1C'}
-                    title={data?.doc?.leaveTypes[1]?.name ?? 'Sick Leave'}
+                    maxCount={data?.leaveTypes[1]?.maxCount ?? 0}
+                    days={data?.leaveTypes[1]?.days ?? 0}
+                    color={data?.leaveTypes[1]?.name === 'Casual Leave' ? '#06D6A0' : '#FF9F1C'}
+                    title={data?.leaveTypes[1]?.name ?? 'Sick Leave'}
                 />
             </View>
 
@@ -116,7 +118,7 @@ const MyLeaveScreen = () => {
                         {/* <View style={styles.statDot} /> */}
                         <Text style={styles.statLabel}>Total Leave</Text>
                     </View>
-                    <Text style={styles.statValue}>{data?.doc?.totalLeaves}</Text>
+                    <Text style={styles.statValue}>{data?.totalLeaves}</Text>
                 </View>
                 <View style={styles.statItem}>
                     <View
@@ -126,7 +128,7 @@ const MyLeaveScreen = () => {
                         }}>
                         <Text style={styles.statLabel}>Used Leave</Text>
                     </View>
-                    <Text style={styles.statValue}>{data?.doc?.usedLeaves}</Text>
+                    <Text style={styles.statValue}>{data?.usedLeaves}</Text>
                 </View>
             </View>
 
@@ -140,14 +142,51 @@ const MyLeaveScreen = () => {
         </>
     );
 
+    // Animated Event for plus button
+    const lastY = useSharedValue(0);
+    const btnScale = useSharedValue(1); // 1 = visible, 0 = hidden
+
+    const scrollHandler = useAnimatedScrollHandler({
+        onScroll: e => {
+            'worklet';
+            const y = e.contentOffset.y;
+            const delta = y - lastY.value;
+            lastY.value = y;
+
+            /* 1.  Always show when we are very close to the top */
+            if (y < 10) {
+                btnScale.value = withSpring(1, {stiffness: 300, damping: 15});
+                return;
+            }
+
+            /* 2.  Ignore tiny shakes while settling */
+            if (Math.abs(delta) < 4) return;
+
+            /* 3.  Normal up / down logic */
+            if (delta > 4) {
+                btnScale.value = withSpring(0, {stiffness: 300, damping: 15});
+            } else if (delta < -4) {
+                btnScale.value = withSpring(1, {stiffness: 300, damping: 15});
+            }
+        },
+    });
+
+    const fabStyle = useAnimatedStyle(() => ({
+        transform: [
+            {scale: btnScale.value},
+            {translateY: (1 - btnScale.value) * BUTTON_HEIGHT}, // slide away while shrinking
+        ],
+    }));
+
     return (
         <View style={styles.container}>
             <CustomTabHeader title="My Leave" />
 
-            <FlatList
+            <Animated.FlatList
                 data={[{key: 'static'}]} // FlatList requires data, so we pass a dummy static item
                 renderItem={renderItem}
                 keyExtractor={item => item.key}
+                onScroll={scrollHandler}
                 scrollEventThrottle={16}
                 stickyHeaderIndices={[2]} // Keep the tabsContainer sticky
                 contentContainerStyle={styles.scrollViewStyle}
@@ -155,11 +194,11 @@ const MyLeaveScreen = () => {
             />
 
             {/* Floating Action Button with Animated Opacity */}
-            <View style={[styles.fab]}>
+            <Animated.View style={[styles.fab, fabStyle]}>
                 <TouchableOpacity style={styles.fabButton} onPress={() => navigation.push('ApplyForLeave')} activeOpacity={0.7}>
                     <Text style={styles.fabIcon}>+</Text>
                 </TouchableOpacity>
-            </View>
+            </Animated.View>
         </View>
     );
 };

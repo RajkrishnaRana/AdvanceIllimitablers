@@ -16,7 +16,7 @@ interface Props {
 export default function LateInOutDetailModal({data, approveButton}: Props) {
     const [isVisible, setIsVisible] = useState(false);
     // GLOBAL STATES ------------------------------------>
-    const {token, deviceId} = useAuthStore();
+    const {token, deviceId, logout} = useAuthStore();
     const [loading, setLoading] = useState(false);
     const queryClient = useQueryClient();
 
@@ -38,7 +38,7 @@ export default function LateInOutDetailModal({data, approveButton}: Props) {
                 deviceId: deviceId,
                 _id: data._id,
             };
-            const response = await postData('https://illimitable.in/app/mobile/approve-attendance.json', apiData);
+            const response = await postData('https://illimitable.in/app/mobile/approve-attendance.json', apiData, logout);
             console.log(response);
 
             if (response.status) {

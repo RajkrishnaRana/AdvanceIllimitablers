@@ -1,12 +1,9 @@
 import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import React from 'react';
-import {
-    widthPercentageToDP as wp,
-    heightPercentageToDP as hp,
-} from 'react-native-responsive-screen';
+import {widthPercentageToDP as wp, heightPercentageToDP as hp} from 'react-native-responsive-screen';
 import {Colors} from '../common/colors';
 import {useAuthStore} from '../store/authStore';
-import {useNavigation} from '@react-navigation/native';
+import {useNavigation} from '../hooks/useNavigation';
 
 export default function ProfileImage() {
     const {name, email} = useAuthStore();
@@ -16,12 +13,10 @@ export default function ProfileImage() {
         <View style={styles.container}>
             <TouchableOpacity
                 onPress={() => {
-                    navigation.navigate('TokenTestScreen');
+                    navigation.push('Profile');
                 }}
                 style={styles.profileImg}>
-                <Text style={styles.imgText}>
-                    {name ? name.charAt(0) : 'I'}
-                </Text>
+                <Text style={styles.imgText}>{name ? name.charAt(0) : 'I'}</Text>
             </TouchableOpacity>
 
             <View>

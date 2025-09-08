@@ -6,7 +6,6 @@ import NoDataFound from '../../components/lottieComponent/NoDataFound';
 import LateCard from '../../components/cards/LateCard';
 import {useQuery} from '@tanstack/react-query';
 import {postData} from '../../utils/apiHelper';
-import {useRefetchOnFocus} from '../../hooks/useRefetchOnWindowFocus';
 
 interface LeaveData {
     _id: string;
@@ -73,24 +72,19 @@ export default function HistoryScreen({showmonthDependency}: Props) {
                     flex: 1,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    // backgroundColor: 'purple',
                     padding: wp(2),
                 }}>
                 <ActivityIndicator size="large" color={Colors.LIGHT_BLUE} style={styles.loader} />
             </View>
         );
     }
+
     if (error || !data) {
         return <NoDataFound customMessage={error} />;
     }
 
     return (
         <>
-            {/* <SupervisorDetails
-                name={data?.docs[0]?.supervisor}
-                email={data?.docs[0]?.supervisorEmail}
-            /> */}
-
             <FlatList
                 data={data}
                 keyExtractor={item => item._id}
@@ -108,7 +102,6 @@ export default function HistoryScreen({showmonthDependency}: Props) {
                     </View>
                 }
             />
-            {console.log(data)}
             <View style={{height: hp(5)}} />
         </>
     );

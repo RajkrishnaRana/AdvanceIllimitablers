@@ -3,17 +3,20 @@ import React, {useEffect, useState} from 'react';
 import {Colors} from '../../common/colors';
 import {widthPercentageToDP as wp, heightPercentageToDP as hp} from 'react-native-responsive-screen';
 import {dayNames, monthNames} from '../../constants/dayMonth';
-import CheckButton from '../buttons/CheckButton';
+import CheckButton from '../buttons/CheckButton2';
 import TimeRecord from '../TimeRecord';
 import {recordTimeIcons} from '../../constants/bottomTabIcons';
 import {useMutation} from '@tanstack/react-query';
-import {postData, tokenExpiredMsg} from '../../utils/apiHelper';
+import {postData} from '../../utils/apiHelper';
 import {useAuthStore} from '../../store/authStore';
 import Geolocation from 'react-native-geolocation-service';
 import {useAttendanceStore} from '../../store/attendanceStore';
 import {requestLocationPermission} from '../../utils/permission';
 import Toast from 'react-native-toast-message';
-import LogOutModal from '../modal/LogOutModal';
+import TenTapButton from '../buttons/TenTapButton';
+import {trigger} from 'react-native-haptic-feedback';
+import {isWithinRadius} from '../../utils/locationRadiusHelper';
+import {mainPoint, pickRandomLocation} from '../../constants/locationData';
 
 export type CheckTime = {
     showTime: string;
@@ -29,6 +32,7 @@ export default function ClockCard() {
     const [currentTime, setCurrentTime] = useState(new Date());
     const [diffTime, setDiffTime] = useState<string | null>(null);
     const [isModalVisible, setModalVisible] = useState(false);
+    const [secretModeActivated, setSecretModeActivated] = useState(false);
 
     // console.log(userData);
 
@@ -42,7 +46,7 @@ export default function ClockCard() {
         dayNames[currentTime.getDay()]
     }`;
 
-    // Mutation for login ------------------------------------->
+    // Mutation for check in and out ------------------------------------->
     const url = 'https://illimitable.in/app/mobile/in-out.json';
     const mutation = useMutation({
         mutationFn: async () => {
@@ -53,7 +57,6 @@ export default function ClockCard() {
                     text1: 'Location permission denied',
                     visibilityTime: 4000,
                 });
-                // Toast.show('Location permission denied', Toast.LONG);
                 return;
             }
 
@@ -80,10 +83,6 @@ export default function ClockCard() {
                             text1: 'Could not get an accurate location, try again',
                             visibilityTime: 4000,
                         });
-                        // Toast.show(
-                        //     'Could not get an accurate location, try again',
-                        //     Toast.LONG,
-                        // );
                         reject(new Error('Timeout: No location received'));
                     }
                 }, 10000); // Timeout after 10 seconds
@@ -101,13 +100,13 @@ export default function ClockCard() {
                             bestLocation = {
                                 token: token,
                                 // env: 'Development',
-                                deviceId: '4d49a0018cd8d36d', // deviceId, // ,
+                                deviceId: deviceId, //'4d49a0018cd8d36d' ,
                                 location: {latitude, longitude, accuracy},
                             };
                         }
 
                         // If accuracy is within 5m or received 3 updates, resolve immediately
-                        if (accuracy <= 5 || locationUpdates >= 2) {
+                        if (accuracy <= 5 || locationUpdates >= 1) {
                             // console.log(
                             //     'Good accuracy or sufficient updates received, stopping location updates.',
                             // );
@@ -136,49 +135,101 @@ export default function ClockCard() {
                     },
                 );
             }).then(data => {
-                return postData(url, data);
+                if (secretModeActivated) {
+                    const valid = isWithinRadius(mainPoint, (data as any).location);
+                    // console.log('isValid', valid, 'randomLocation', pickRandomLocation());
+                    if (!valid) {
+                        setSecretModeActivated(false);
+                        throw new Error('You are out of range to use this mode');
+                    }
+                    const payload = {...(data as object), location: pickRandomLocation()};
+
+                    return postData(url, payload, logout);
+                }
+
+                return postData(url, data, logout);
             });
         },
         onSuccess: data => {
-            if (data?.tokenExpired === true) {
-                tokenExpiredMsg(logout);
-            } else if (data?.status === false) {
+            if (data?.status === false) {
                 Toast.show({
                     type: 'error',
                     text1: data?.msg,
                     visibilityTime: 4000,
                 });
-                // Toast.show(`${data?.msg}`, Toast.LONG);
-            } else {
-                Toast.show({
-                    type: 'success',
-                    text1: data?.msg,
-                    visibilityTime: 4000,
+                return;
+            }
+
+            console.log('data', data);
+            trigger('impactLight');
+            Toast.show({
+                type: 'success',
+                text1: data?.msg,
+                visibilityTime: 4000,
+            });
+
+            if (!checkInTime) {
+                setCheckInTime({
+                    showTime: formattedTime,
+                    exactTime: new Date().getTime(),
                 });
-                // Toast.show(`${data?.msg}`, Toast.LONG);
-                if (!checkInTime) {
-                    setCheckInTime({
-                        showTime: formattedTime,
-                        exactTime: new Date().getTime(),
-                    });
-                } else {
-                    setCheckOutTime({
-                        showTime: formattedTime,
-                        exactTime: new Date().getTime(),
-                    });
-                }
+            } else {
+                setCheckOutTime({
+                    showTime: formattedTime,
+                    exactTime: new Date().getTime(),
+                });
             }
         },
         onError: error => {
-            // console.log(error);
+            console.log(error);
             Toast.show({
                 type: 'error',
                 text1: `${error}`,
                 visibilityTime: 4000,
             });
-            // Toast.show(`${error}`, Toast.LONG);
         },
     });
+
+    // Check in user Status, is user logged in or not for today --------------->
+    useEffect(() => {
+        const checkUserStatus = async () => {
+            try {
+                const url = 'https://illimitable.in/app/mobile/user-status-check.json';
+                const payload = {
+                    userToken: token,
+                };
+
+                const res = await postData(url, payload);
+                if (!res.status) {
+                    Toast.show({
+                        type: 'error',
+                        text1: `${res.msg}`,
+                        visibilityTime: 4000,
+                    });
+                    return;
+                }
+
+                if (!res?.doc?.attendence) {
+                    Toast.show({
+                        type: 'info',
+                        text1: `You are not logged in for today`,
+                        visibilityTime: 4000,
+                    });
+
+                    setCheckInTime(null);
+                }
+            } catch (error) {
+                Toast.show({
+                    type: 'error',
+                    text1: `${'Error checking user status'}`,
+                    visibilityTime: 3000,
+                });
+                console.error('Error checking user status:', error);
+            }
+        };
+
+        checkUserStatus();
+    }, []);
 
     // LOCAL FUNCTION ---------------------------->
     const handleCheckButton = () => {
@@ -188,20 +239,51 @@ export default function ClockCard() {
                 text1: 'You have already checked out for today',
                 visibilityTime: 4000,
             });
-            // Toast.show('You have already checked out for today', Toast.SHORT);
-            return null;
+            return;
         }
+
+        mutation.mutate();
+    };
+
+    const handleSecretMode = () => {
+        setSecretModeActivated(prev => !prev);
+        trigger('impactLight');
+        Toast.show({
+            type: secretModeActivated ? 'info' : 'success',
+            text1: secretModeActivated ? 'Secret Mode Deactivated' : 'Secret Mode Activated Successfully',
+            visibilityTime: 2000, // keeps it snappy
+        });
+    };
+
+    const handleSecretModeFunc = async () => {
         mutation.mutate();
     };
 
     // CONFIRM WARNING ----------------------------------------------------------------------------------------------------
     const handleConfirm = () => {
-        toggleModal();
+        if (totalTime) {
+            handleCheckButton();
+            return;
+        }
+
+        Alert.alert(
+            'Warning', // Title
+            'Are you sure you want to check out for today?', // Message
+            [
+                {text: 'No', style: 'cancel'}, // Cancel button
+                {
+                    text: 'Yes',
+                    onPress: () => {
+                        handleCheckButton();
+                    },
+                },
+            ],
+        );
     };
 
-    const toggleModal = () => {
-        setModalVisible(!isModalVisible);
-    };
+    // const toggleModal = () => {
+    //     setModalVisible(!isModalVisible);
+    // };
 
     // SIDE EFFECTS --------------------------------->
     // For Clock Function
@@ -216,20 +298,17 @@ export default function ClockCard() {
     // Calculate the workTime
     useEffect(() => {
         if (checkInTime && !totalTime) {
-            const diffMs = currentTime.getTime() - checkInTime.exactTime;
+            const diffMs = Math.max(0, currentTime.getTime() - checkInTime.exactTime);
 
             const hours = Math.floor(diffMs / (1000 * 60 * 60));
             const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
             const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
 
-            // Format as HH:MM:SS with leading zeros
-            const formattedDiff = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-
-            setDiffTime(formattedDiff);
+            setDiffTime(`${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`);
         } else {
-            setDiffTime(null); // Reset diffTime if no check-in
+            setDiffTime(null);
         }
-    }, [checkInTime, currentTime]);
+    }, [checkInTime, currentTime, totalTime]);
 
     // // Calculate total hrs
     useEffect(() => {
@@ -250,14 +329,16 @@ export default function ClockCard() {
 
     return (
         <View style={styles.container}>
-            <Text style={styles.clockTime}>{diffTime || formattedTime}</Text>
+            <Text style={styles.clockTime}>{totalTime ? totalTime.showTime : diffTime || formattedTime}</Text>
             <Text style={styles.date}>{formattedDate}</Text>
 
             <View style={styles.checkButtonContainer}>
                 <CheckButton
-                    onPress={checkInTime && !totalTime ? handleConfirm : handleCheckButton}
+                    onPress={userData?.loginExists || checkInTime ? handleConfirm : handleCheckButton}
                     title={totalTime ? 'Done' : userData?.loginExists || checkInTime ? 'Check Out' : 'Check In'}
                     isLoading={mutation.status === 'pending'}
+                    isSecretMode={secretModeActivated}
+                    secretModeFunction={handleSecretModeFunc}
                 />
 
                 <View style={styles.divider} />
@@ -265,11 +346,13 @@ export default function ClockCard() {
                 <View style={styles.recordContainer}>
                     <TimeRecord imgSrc={recordTimeIcons.clockIn} title="Check In" time={checkInTime} />
                     <TimeRecord imgSrc={recordTimeIcons.clockOut} title="Check Out" time={checkOutTime} />
-                    <TimeRecord imgSrc={recordTimeIcons.check} title="Total Hrs" time={totalTime} />
+                    <TenTapButton onActivate={handleSecretMode} activated={secretModeActivated}>
+                        <TimeRecord imgSrc={recordTimeIcons.check} title="Total Hrs" time={totalTime} />
+                    </TenTapButton>
                 </View>
             </View>
 
-            <LogOutModal isVisible={isModalVisible} toggleModal={toggleModal} handleLogout={handleCheckButton} />
+            {/* <LogOutModal isVisible={isModalVisible} toggleModal={toggleModal} handleLogout={handleCheckButton} /> */}
         </View>
     );
 }

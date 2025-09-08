@@ -1,23 +1,9 @@
-import {
-    Alert,
-    Button,
-    Linking,
-    PermissionsAndroid,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View,
-} from 'react-native';
+import {Alert, Button, Linking, PermissionsAndroid, Platform, ScrollView, StyleSheet, Text, View} from 'react-native';
 import React, {useState} from 'react';
 import CustomTabHeader from '../components/CustomTabHeader';
 import Geolocation from 'react-native-geolocation-service';
 import {useAuthStore} from '../store/authStore';
-import Toast2 from 'react-native-simple-toast';
-import {
-    widthPercentageToDP as wp,
-    heightPercentageToDP as hp,
-} from 'react-native-responsive-screen';
+import {widthPercentageToDP as wp, heightPercentageToDP as hp} from 'react-native-responsive-screen';
 import {postData} from '../utils/apiHelper';
 import Toast from 'react-native-toast-message';
 
@@ -56,10 +42,7 @@ export default function TokenTestScreen() {
                 });
             }
         } catch (error) {
-            if (
-                error instanceof TypeError &&
-                error.message === 'Network request failed'
-            ) {
+            if (error instanceof TypeError && error.message === 'Network request failed') {
                 // setIsNoInternert(true);
             } else {
                 console.error('Token validation error:', error);

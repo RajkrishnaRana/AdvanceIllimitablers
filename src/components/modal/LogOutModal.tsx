@@ -1,17 +1,7 @@
-import {
-    Modal,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    TouchableWithoutFeedback,
-    View,
-} from 'react-native';
+import {Modal, StyleSheet, Text, TouchableOpacity, TouchableWithoutFeedback, View} from 'react-native';
 import React from 'react';
 import {Colors} from '../../common/colors';
-import {
-    widthPercentageToDP as wp,
-    heightPercentageToDP as hp,
-} from 'react-native-responsive-screen';
+import {widthPercentageToDP as wp, heightPercentageToDP as hp} from 'react-native-responsive-screen';
 import LottieView from 'lottie-react-native';
 import BigButton from '../buttons/BigButton';
 
@@ -21,26 +11,15 @@ interface Props {
     handleLogout: () => void;
 }
 
-export default function LogOutModal({
-    isVisible,
-    toggleModal,
-    handleLogout,
-}: Props) {
+export default function LogOutModal({isVisible, toggleModal, handleLogout}: Props) {
     const handleYesPress = () => {
         handleLogout();
         toggleModal();
     };
 
     return (
-        <Modal
-            animationType="fade"
-            visible={isVisible}
-            onRequestClose={toggleModal}
-            transparent>
-            <TouchableOpacity
-                onPress={toggleModal}
-                style={styles.modalStyle}
-                activeOpacity={1}>
+        <Modal animationType="fade" visible={isVisible} onRequestClose={toggleModal} transparent>
+            <TouchableOpacity onPress={toggleModal} style={styles.backdrop} activeOpacity={1}>
                 <TouchableWithoutFeedback>
                     <View style={styles.modalBodyStyle}>
                         <LottieView
@@ -53,10 +32,7 @@ export default function LogOutModal({
                                 marginBottom: hp(1),
                             }}
                         />
-                        <Text style={styles.text}>
-                            Are you sure you want to check out for today?{' '}
-                        </Text>
-
+                        <Text style={styles.text}>Are you sure you want to check out for today? </Text>
                         <View style={styles.buttonContainer}>
                             <BigButton
                                 title="Yes"
@@ -65,12 +41,7 @@ export default function LogOutModal({
                                 customTextStyle={{fontSize: wp(4)}}
                                 linearGradientColorArray={['red', '#871c14']}
                             />
-                            <BigButton
-                                title="No"
-                                onPress={toggleModal}
-                                customStyle={styles.button}
-                                customTextStyle={{fontSize: wp(4)}}
-                            />
+                            <BigButton title="No" onPress={toggleModal} customStyle={styles.button} customTextStyle={{fontSize: wp(4)}} />
                         </View>
                     </View>
                 </TouchableWithoutFeedback>
@@ -80,11 +51,12 @@ export default function LogOutModal({
 }
 
 const styles = StyleSheet.create({
-    modalStyle: {
-        flex: 1,
+    backdrop: {
+        ...StyleSheet.absoluteFillObject, // full screen
+        backgroundColor: 'rgba(0,0,0,0.45)',
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        zIndex: 9999, // always on top
     },
     modalBodyStyle: {
         backgroundColor: Colors.WHITE,

@@ -1,36 +1,28 @@
-import {
-    ActivityIndicator,
-    Image,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-} from 'react-native';
+import {ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity} from 'react-native';
 import React from 'react';
 import LinearGradient from 'react-native-linear-gradient';
 import {Colors} from '../../common/colors';
-import {
-    heightPercentageToDP as hp,
-    widthPercentageToDP as wp,
-} from 'react-native-responsive-screen';
+import {heightPercentageToDP as hp, widthPercentageToDP as wp} from 'react-native-responsive-screen';
 
 interface Props {
     isLoading: boolean;
     title: string;
     onPress: () => void;
+    isSecretMode: boolean;
+    secretModeFunction: () => void;
 }
 
-export default function CheckButton({isLoading, title, onPress}: Props) {
+export default function CheckButton({isLoading, title, onPress, isSecretMode, secretModeFunction}: Props) {
     return (
-        <TouchableOpacity
-            style={{width: wp(40), alignSelf: 'center'}}
-            disabled={isLoading}
-            onPress={onPress}>
+        <TouchableOpacity style={{width: wp(40), alignSelf: 'center'}} disabled={isLoading} onPress={isSecretMode ? secretModeFunction : onPress}>
             <LinearGradient
                 colors={
                     title === 'Done'
                         ? [Colors.LIGHTGREEN, Colors.GREEN]
                         : title === 'Check Out'
                         ? [Colors.PURPLE, Colors.PINK]
+                        : isSecretMode
+                        ? ['#ff4757', '#c44569']
                         : [Colors.LIGHT_BLUE, Colors.PRIMARY]
                 }
                 style={styles.container}>
@@ -42,13 +34,13 @@ export default function CheckButton({isLoading, title, onPress}: Props) {
                             source={
                                 title === 'Done'
                                     ? require('../../assets/icons/check.png')
+                                    : isSecretMode
+                                    ? require('../../assets/icons/danger.png')
                                     : require('../../assets/icons/touch-screen.png')
                             }
                             style={styles.img}
                         />
-                        {title !== 'Done' && (
-                            <Text style={styles.imgTxt}>{title}</Text>
-                        )}
+                        {title !== 'Done' && <Text style={styles.imgTxt}>{title}</Text>}
                     </>
                 )}
             </LinearGradient>

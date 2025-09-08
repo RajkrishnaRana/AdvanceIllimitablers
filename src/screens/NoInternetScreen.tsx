@@ -2,19 +2,12 @@ import {View, Text, StyleSheet, Image} from 'react-native';
 import React from 'react';
 import {Colors} from '../common/colors';
 import BigButton from '../components/buttons/BigButton';
-import {useTokenValidationStore} from '../store/tokenValidationStore';
 import {widthPercentageToDP as wp, heightPercentageToDP as hp} from 'react-native-responsive-screen';
 import LottieView from 'lottie-react-native';
 import NetInfo from '@react-native-community/netinfo';
 import Toast from 'react-native-toast-message';
 
-const NoInternetScreen = ({setIsNoInternert}: {setIsNoInternert: React.Dispatch<React.SetStateAction<boolean>>}) => {
-    const retryTokenValidation = useTokenValidationStore(s => s.retryTokenValidation);
-
-    // const handleRetry = () => {
-    //     retryTokenValidation();
-    // };
-
+const NoInternetScreen = ({setIsNoInternet}: {setIsNoInternet: React.Dispatch<React.SetStateAction<boolean>>}) => {
     const handleRetry = () => {
         NetInfo.fetch().then(state => {
             if (state.isConnected && state.isInternetReachable !== false) {
@@ -23,7 +16,7 @@ const NoInternetScreen = ({setIsNoInternert}: {setIsNoInternert: React.Dispatch<
                     text1: 'Hurray! 🎉🎉 You are back online',
                     visibilityTime: 2000,
                 });
-                setIsNoInternert(false);
+                setIsNoInternet(false);
             } else {
                 // still offline – keep the screen visible (optionally show a toast)
                 Toast.show({

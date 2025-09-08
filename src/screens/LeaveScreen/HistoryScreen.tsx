@@ -40,7 +40,7 @@ export default function HistoryScreen() {
         };
         const url = 'https://illimitable.in/app/mobile/my-leave-history.json';
         const res = await postData(url, initialPostData, logout);
-        return res;
+        return res?.docs ?? [];
     };
     const {isLoading, error, data} = useQuery({
         queryKey: ['leaveHistory'],
@@ -65,14 +65,14 @@ export default function HistoryScreen() {
                 };
                 console.log(apiData);
 
-                const response = await postData('https://illimitable.in/app/mobile/delete-leave-application.json', apiData);
+                const response = await postData('https://illimitable.in/app/mobile/delete-leave-application.json', apiData, logout);
                 console.log(response);
 
                 if (!response.status) {
                     console.log(response.msg);
                     Toast.show({
                         type: 'error',
-                        text1: response.msg || 'Something went wrong',
+                        text1: response.msg || 'Error on Deleting Leaves',
                         visibilityTime: 4000,
                     });
                     return;
@@ -89,6 +89,11 @@ export default function HistoryScreen() {
                     visibilityTime: 4000,
                 });
             } catch (error) {
+                Toast.show({
+                    type: 'error',
+                    text1: 'Error on Deleting Leaves',
+                    visibilityTime: 4000,
+                });
                 console.log(error);
             }
         };
@@ -175,7 +180,7 @@ export default function HistoryScreen() {
     return (
         <>
             <FlatList
-                data={data?.docs}
+                data={data}
                 keyExtractor={item => item._id}
                 renderItem={renderItem}
                 contentContainerStyle={styles.list}

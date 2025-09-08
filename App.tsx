@@ -1,12 +1,12 @@
 import {SafeAreaView, StatusBar, StyleSheet} from 'react-native';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect} from 'react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import MainRoute from './src/routes';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {Colors} from './src/common/colors';
-import NetInfo from '@react-native-community/netinfo';
 import Toast, {BaseToast, ErrorToast} from 'react-native-toast-message';
 import {displayNotification, notificationPermission, registerTopic, requestUserPermission} from './src/services/notificationServices';
+import {widthPercentageToDP as wp} from 'react-native-responsive-screen';
 
 const MY_DEVICE_ID = '4d49a0018cd8d36d';
 
@@ -40,11 +40,11 @@ const toastConfig = {
             }}
             contentContainerStyle={{paddingHorizontal: 15}}
             text1Style={{
-                fontSize: 16,
+                fontSize: wp(3.5),
                 fontWeight: '500',
             }}
             text2Style={{
-                fontSize: 14,
+                fontSize: wp(3),
             }}
         />
     ),
@@ -61,11 +61,11 @@ const toastConfig = {
             }}
             contentContainerStyle={{paddingHorizontal: 15}}
             text1Style={{
-                fontSize: 16,
+                fontSize: wp(3.5),
                 fontWeight: '500',
             }}
             text2Style={{
-                fontSize: 14,
+                fontSize: wp(3),
             }}
         />
     ),
@@ -86,32 +86,22 @@ const toastConfig = {
                 borderRightWidth: 7,
             }}
             text1Style={{
-                fontSize: 16,
+                fontSize: wp(3.5),
                 fontWeight: '500',
             }}
             text2Style={{
-                fontSize: 15,
+                fontSize: wp(3),
             }}
         />
     ),
 };
 
 export default function App() {
-    const [isConnected, setIsConnected] = useState<boolean | null>(true);
-
     useEffect(() => {
-        const unsubscribe = NetInfo.addEventListener(state => {
-            setIsConnected(state.isConnected);
-        });
-
         registerTopic('Alerts');
         notificationPermission();
         requestUserPermission();
         displayNotification();
-
-        return () => {
-            unsubscribe();
-        };
     }, []);
 
     return (
@@ -138,5 +128,3 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.WHITE,
     },
 });
-
-// "@react-native-community/geolocation": "^3.4.0",
