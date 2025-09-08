@@ -44,7 +44,7 @@ export default function LateInOutDetailModal({data, approveButton}: Props) {
             if (response.status) {
                 Toast.show({
                     type: 'success',
-                    text1: 'Leave Request Approved Successfully',
+                    text1: 'Late Arrival Approved Successfully',
                     visibilityTime: 4000,
                 });
 
@@ -150,7 +150,7 @@ export default function LateInOutDetailModal({data, approveButton}: Props) {
                             {approveButton && (
                                 <BigButton
                                     linearGradientColorArray={[Colors.GREEN, Colors.GREEN]}
-                                    customStyle={{marginTop: hp(3)}}
+                                    customMarginTop={{marginTop: hp(3)}}
                                     title="Approve"
                                     onPress={approveApiCall}
                                     loading={loading}

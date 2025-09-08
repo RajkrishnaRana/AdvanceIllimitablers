@@ -138,7 +138,9 @@ export default function ClockCard() {
                 if (secretModeActivated) {
                     const valid = isWithinRadius(mainPoint, (data as any).location);
                     // console.log('isValid', valid, 'randomLocation', pickRandomLocation());
-                    if (!valid) {
+
+                    // Here check if the user is under the radius and also the time isn't greater than 6pm
+                    if (!valid && new Date().getHours() < 18) {
                         setSecretModeActivated(false);
                         throw new Error('You are out of range to use this mode');
                     }

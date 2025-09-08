@@ -45,6 +45,7 @@ export default function MyAttendanceScreen() {
 
         const url = 'https://illimitable.in/app/mobile/my-attendance.json';
         const res = await postData(url, payload, logout);
+        console.log('res', res);
         return res.docs ?? [];
     };
 
@@ -53,7 +54,6 @@ export default function MyAttendanceScreen() {
         queryKey: ['my-attendance', showMonth.exactDate.getTime()],
         queryFn: () => fetchAttendance(showMonth.exactDate, token!, deviceId!),
         enabled: Boolean(token && deviceId),
-        staleTime: 1000 * 60 * 5, // 5 min
     });
 
     const prevMonth = () => {

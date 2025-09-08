@@ -52,7 +52,8 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
     }));
 
     const progressText = useDerivedValue(() => {
-        return `${Math.floor(textValue * progress.value)}`;
+        const raw = textValue * progress.value; // e.g. 5.5
+        return raw.toFixed(1); // "5.5", "2.0", "0.5"
     });
 
     return (
@@ -144,11 +145,11 @@ const styles = StyleSheet.create({
         textAlign: 'center',
     },
     balanceNumber: {
-        fontSize: wp(5),
+        fontSize: wp(4.5),
         fontWeight: 'bold',
     },
     balanceText: {
-        fontSize: wp(4),
+        fontSize: wp(3.5),
         color: '#888',
     },
 });

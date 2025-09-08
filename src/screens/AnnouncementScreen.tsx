@@ -9,6 +9,7 @@ import Animated, {useSharedValue, useAnimatedStyle, withSpring} from 'react-nati
 import EventCardSmallAnimation from '../components/lottieComponent/EventCardSmallAnimation';
 import {useQuery} from '@tanstack/react-query';
 import {SkaletonView} from 'react-native-skaleton-kit';
+import EventCard from '../components/cards/EventCard';
 
 const AnnouncementScreen = () => {
     // ZUSTAND STATES ------------------------------------------------
@@ -86,28 +87,8 @@ const AnnouncementScreen = () => {
                         }}>
                         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.card2}>
                             {data?.doc?.events.map((event: any, index: number) => (
-                                <View key={index} style={styles.eventItem}>
-                                    <View
-                                        style={{
-                                            // flexDirection: 'row',
-                                            // backgroundColor: 'yellow',
-                                            width: wp(60),
-                                        }}>
-                                        <View style={styles.dateContainer}>
-                                            <Text style={styles.dateText}>{event.date}</Text>
-                                            {event.holiday && (
-                                                <View style={styles.holidayBadge}>
-                                                    <Text style={styles.holidayText}>Holiday</Text>
-                                                </View>
-                                            )}
-                                        </View>
-                                        <Text style={styles.eventName}>{event.name}</Text>
-                                    </View>
-
-                                    <EventCardSmallAnimation data={event} />
-                                </View>
+                                <EventCard event={event} key={index} />
                             ))}
-                            {/* <View style={{height: hp(20)}} /> */}
                         </ScrollView>
                     </View>
                 )}
@@ -180,39 +161,6 @@ const styles = StyleSheet.create({
         fontStyle: 'italic',
         color: '#333',
     },
-    eventItem: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        borderWidth: wp(0.3),
-        borderColor: Colors.LIGHT_BLUE,
-        marginBottom: hp(1.5),
-        padding: wp(2.5),
-        backgroundColor: '#f9f9f9',
-        borderRadius: wp(3),
-        boxShadow: '0 2px 4px rgba(0, 0, 0, 0.3)',
-    },
-    dateContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 6,
-    },
-    dateText: {
-        fontSize: wp(4),
-        color: '#666',
-        marginRight: 8,
-    },
-    holidayBadge: {
-        backgroundColor: '#ff6b6b',
-        paddingHorizontal: wp(2.5),
-        paddingVertical: hp(0.2),
-        borderRadius: wp(3.5),
-    },
-    holidayText: {
-        color: 'white',
-        fontSize: wp(3.5),
-        fontWeight: '500',
-    },
 
     // JOKE ------------------------------>
     card3: {
@@ -238,12 +186,6 @@ const styles = StyleSheet.create({
     },
     jokePunchline: {
         fontSize: wp(3.5),
-        fontWeight: '600',
-        color: '#333',
-    },
-    // Events Styles
-    eventName: {
-        fontSize: wp(4),
         fontWeight: '600',
         color: '#333',
     },

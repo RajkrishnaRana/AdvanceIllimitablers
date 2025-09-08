@@ -37,14 +37,12 @@ const HolidayBox = ({title, value}: {title: string; value: number | undefined}) 
     </View>
 );
 
-const Counter = ({maxCount}: {maxCount: number | undefined}) => {
-    const {count, increment, decrement} = useProfileScreen();
-
+const Counter = ({maxCount, count, increment, decrement}: {maxCount: number; count: number; increment: () => void; decrement: () => void}) => {
     return (
         <View style={styles.counterContainer}>
-            <BigButton customStyle={styles.button} onPress={decrement} title="-" disabled={count === 0} />
+            <BigButton customMarginTop={{marginTop: 0}} customStyle={styles.button} onPress={decrement} title="-" disabled={count <= 0} />
             <Text style={{fontSize: wp(4), fontWeight: 'bold', color: Colors.PRIMARY}}>{count}</Text>
-            <BigButton customStyle={styles.button} onPress={increment} title="+" disabled={count === maxCount} />
+            <BigButton customMarginTop={{marginTop: 0}} customStyle={styles.button} onPress={increment} title="+" disabled={count >= maxCount - 1} />
         </View>
     );
 };
@@ -63,6 +61,9 @@ export default function ProfileScreen() {
         setSelectedEmployee,
         transferLoading,
         leaveTransfer,
+        count,
+        increment,
+        decrement,
     } = useProfileScreen();
     const profileIcon = name && name.split(' ')[0].charAt(0) + name.split(' ')[1].charAt(0).toLowerCase();
     // console.log('userData', userData);
@@ -150,6 +151,7 @@ export default function ProfileScreen() {
                                     customLabelField="name"
                                     customValueField="_id"
                                     modal
+                                    customPlaceholder="Select Employee"
                                     customDropdownStyle={styles.dropdown}
                                     customSelectedTextStyle={{fontSize: wp(4), fontWeight: 'bold'}}
                                 />
@@ -157,15 +159,17 @@ export default function ProfileScreen() {
 
                             <View style={styles.dropdownContainer}>
                                 <Text style={{fontSize: wp(4), fontWeight: 'bold', color: Colors.GREY, width: wp(14)}}>Count : </Text>
-                                <Counter maxCount={leaveBalance?.['Casual Leave']} />
+                                <Counter maxCount={leaveBalance?.['Casual Leave'] || 0} count={count} increment={increment} decrement={decrement} />
                             </View>
 
                             <BigButton
-                                customStyle={[styles.button, {width: wp(70), marginTop: hp(3), borderRadius: 15}]}
+                                customMarginTop={{marginTop: hp(3)}}
+                                customStyle={[styles.button, {width: wp(70), borderRadius: 15}]}
                                 onPress={leaveTransfer}
                                 title="Transfer"
                                 customTextStyle={{fontSize: wp(4)}}
                                 loading={transferLoading}
+                                disabled={count === 0}
                             />
                         </View>
                     )}
@@ -226,7 +230,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         gap: wp(3),
     },
-    button: {width: wp(10), height: wp(10), borderRadius: 5, marginTop: 0},
+    button: {width: wp(10), height: wp(10), borderRadius: 5},
     footer: {
         position: 'absolute',
         alignItems: 'center',

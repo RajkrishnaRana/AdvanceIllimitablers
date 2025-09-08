@@ -1,3 +1,7 @@
+import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+dayjs.extend(customParseFormat);
+
 function formatTimestampTo12Hour(timestamp: number) {
     // Create a Date object from the timestamp
     const date = new Date(timestamp);

@@ -79,6 +79,37 @@ export const locationData = [
         longitude: 88.3821997,
         accuracy: 8.899999618530273,
     },
+    // bridge locations are added here
+    {
+        latitude: 22.700556,
+        longitude: 88.382289,
+        accuracy: 41.20100021362305,
+    },
+    {
+        latitude: 22.700607,
+        longitude: 88.382088,
+        accuracy: 2.336000442504883,
+    },
+    {
+        latitude: 22.700651,
+        longitude: 88.38197,
+        accuracy: 5.336000442504883,
+    },
+    {
+        latitude: 22.700636,
+        longitude: 88.381885,
+        accuracy: 8.336000442504883,
+    },
+    {
+        latitude: 22.700582,
+        longitude: 88.382238,
+        accuracy: 7.699999809265137,
+    },
+    {
+        latitude: 22.700457,
+        longitude: 88.382529,
+        accuracy: 12.730999946594238,
+    },
 ];
 
 export function pickRandomLocation() {

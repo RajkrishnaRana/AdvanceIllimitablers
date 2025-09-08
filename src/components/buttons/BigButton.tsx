@@ -18,6 +18,7 @@ interface BigButtonProps {
     animationTypeOut?: string;
     disabled?: boolean;
     children?: React.ReactNode;
+    customMarginTop?: StyleProp<ViewStyle>;
 }
 
 function BigButton({
@@ -31,9 +32,15 @@ function BigButton({
     animationTypeOut,
     disabled,
     children,
+    customMarginTop,
 }: BigButtonProps) {
     return (
-        <AnimatedTouchableOpacity entering={FadeIn.duration(300)} exiting={FadeOut} disabled={loading || disabled} onPress={onPress}>
+        <AnimatedTouchableOpacity
+            entering={FadeIn.duration(300)}
+            exiting={FadeOut}
+            disabled={loading || disabled}
+            onPress={onPress}
+            style={[{marginTop: hp(7)}, customMarginTop]}>
             <LinearGradient
                 colors={linearGradientColorArray || [Colors.LIGHT_BLUE, Colors.PRIMARY]}
                 style={[styles.loginButton, customStyle, {opacity: disabled ? 0.5 : 1}]}>
@@ -68,7 +75,6 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: wp(10),
-        marginTop: hp(7),
         width: wp(80),
         height: hp(7),
         alignSelf: 'center',

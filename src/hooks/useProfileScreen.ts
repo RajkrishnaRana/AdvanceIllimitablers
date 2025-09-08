@@ -92,11 +92,21 @@ export const useProfileScreen = () => {
     const decrement = () => setCount(count - 1);
 
     const leaveTransfer = async () => {
+        if (selectedEmployee === null) {
+            Toast.show({
+                type: 'warning',
+                text1: `Please Select a Employee`,
+                visibilityTime: 4000,
+            });
+            return;
+        }
+
         const payload = {
             token: token,
             leaveCount: count,
             transferUserId: selectedEmployee?._id,
         };
+        console.log('payload', payload);
 
         try {
             setTransferLoading(true);
@@ -116,15 +126,15 @@ export const useProfileScreen = () => {
             trigger('impactLight');
             Toast.show({
                 type: 'success',
-                text1: `${count} Leave Transfered Successfully`,
-                visibilityTime: 4000,
+                text1: `Your ${count} Leave Transfered Successfully`,
+                visibilityTime: 6000,
             });
         } catch (error) {
             console.error(error);
             Toast.show({
                 type: 'error',
                 text1: `Error in Transfering Leave`,
-                visibilityTime: 4000,
+                visibilityTime: 6000,
             });
         } finally {
             setTransferLoading(false);

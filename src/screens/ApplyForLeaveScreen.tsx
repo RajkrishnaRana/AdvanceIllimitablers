@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {StyleSheet, Text, TextInput, View, Keyboard, ScrollView, Image} from 'react-native';
+import {StyleSheet, Text, TextInput, View, Keyboard, ScrollView, Image, KeyboardAvoidingView} from 'react-native';
 import {heightPercentageToDP as hp, widthPercentageToDP as wp} from 'react-native-responsive-screen';
 import {trigger} from 'react-native-haptic-feedback';
 import {useMutation, useQueryClient} from '@tanstack/react-query';
@@ -25,10 +25,9 @@ const options = {
 export default function ApplyForLeaveScreen() {
     const navigation = useNavigation();
     const queryClient = useQueryClient();
-    const {prompt, generateResponse, setPrompt, mailBody, setMailBody, generating, isAiMode} = useGemini();
 
     // ZUSTAND STATES ------------------------------->
-    const {userData, token, logout} = useAuthStore();
+    const {userData, token, deviceId, logout} = useAuthStore();
 
     //  CURRENT DATE TO FETCH API ---------------------------------------------------------
     const currentDate = new Date();
@@ -44,6 +43,9 @@ export default function ApplyForLeaveScreen() {
     const [leaveType, setLeaveType] = useState<{_id: string; name: string}>();
     const [isHalfDay, setIsHalfDay] = useState(false);
     const [loading, setLoading] = useState(false);
+
+    // GEMINI STATES ------------------------------->
+    const {prompt, generateResponse, setPrompt, mailBody, setMailBody, generating, isAiMode} = useGemini(date, closeDate);
 
     // const [remarks, setRemarks] = useState('');
 
@@ -79,8 +81,8 @@ export default function ApplyForLeaveScreen() {
 
         const updatedPostData = {
             token: token,
-            deviceId: '4d49a0018cd8d36d',
-            // deviceId: deviceId,
+            // deviceId: '4d49a0018cd8d36d',
+            deviceId: deviceId,
             dateFrom: date.getTime(),
             dateTo: closeDate.getTime(),
             halfday: isHalfDay,
@@ -130,94 +132,97 @@ export default function ApplyForLeaveScreen() {
         <View style={styles.container}>
             <CustomTabHeader title="Apply For Leave" />
             <ScrollView contentContainerStyle={styles.innerContainer} keyboardShouldPersistTaps="handled">
-                {/* Date Group ---------------------------------------------------------------------> */}
-                <View style={styles.rowHalf}>
-                    <View style={styles.inputGroupHalf}>
-                        <Text style={styles.label}>
-                            From Date <Text style={{color: Colors.RED}}>*</Text>
-                        </Text>
-                        <DatePicker date={date} setDate={setDate} maxDate={new Date(closeDate)} />
-                    </View>
+                <KeyboardAvoidingView behavior="padding" style={{flexGrow: 1}}>
+                    {/* Date Group ---------------------------------------------------------------------> */}
+                    <View style={styles.rowHalf}>
+                        <View style={styles.inputGroupHalf}>
+                            <Text style={styles.label}>
+                                From Date <Text style={{color: Colors.RED}}>*</Text>
+                            </Text>
+                            <DatePicker date={date} setDate={setDate} maxDate={new Date(closeDate)} />
+                        </View>
 
-                    <View style={styles.inputGroupHalf}>
-                        <Text style={styles.label}>
-                            To Date <Text style={{color: Colors.RED}}>*</Text>
-                        </Text>
-                        <DatePicker date={closeDate} setDate={setCloseDate} minDate={date && new Date(date)} />
-                    </View>
-                </View>
-
-                {/* SELECT PARTY DROPDOWN ------------------------------------------------------------> */}
-                <View style={styles.inputGroup}>
-                    <Text style={styles.label}>
-                        Select Leave Type <Text style={{color: Colors.RED}}>*</Text>
-                    </Text>
-                    <CustomDropdown
-                        data={userData?.leaveTypes}
-                        value={leaveType}
-                        setValue={setLeaveType}
-                        customDropdownStyle={styles.dropdown}
-                        customLabelField="name"
-                        customValueField="_id"
-                    />
-                </View>
-
-                {/* Half Day Toggle ----------------------------------------------------------------> */}
-                <View style={styles.inputGroup}>
-                    <Text style={styles.label}>
-                        Do you want a half day?
-                        {/* <Text style={{color: Colors.RED}}>*</Text> */}
-                    </Text>
-                    <HalfDayToggle value={isHalfDay} onToggle={setIsHalfDay} />
-                </View>
-
-                {/* Mail Body */}
-                {leaveType && (
-                    <View style={styles.inputGroup}>
-                        <Text style={styles.label}>
-                            Leave Reason <Text style={{color: Colors.RED}}>*</Text>
-                        </Text>
-                        <TextInput
-                            style={styles.textInput}
-                            value={mailBody}
-                            placeholder={generating ? 'Generating your mail body...' : 'Enter Your leave reason ...'}
-                            placeholderTextColor={Colors.GREY}
-                            onChangeText={setMailBody}
-                            multiline
-                            numberOfLines={4}
-                        />
-
-                        <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: hp(2), alignItems: 'center'}}>
-                            {isAiMode ? (
-                                <AnimatedTextInput
-                                    entering={FadeInLeft}
-                                    style={[styles.textInput, {minHeight: hp(5), maxHeight: hp(6), width: wp(75)}]}
-                                    value={prompt}
-                                    placeholder={'Enter Your Prompt ...'}
-                                    placeholderTextColor={Colors.GREY}
-                                    onChangeText={setPrompt}
-                                />
-                            ) : (
-                                <View />
-                            )}
-                            <BigButton
-                                children={<Image source={require('../assets/icons/ai.png')} style={styles.aiIcon} />}
-                                customStyle={{width: wp(12), marginTop: 0, borderRadius: 10, height: hp(6)}}
-                                loading={generating}
-                                onPress={generateResponse}
-                                disabled={isAiMode && prompt.length === 0}
-                            />
+                        <View style={styles.inputGroupHalf}>
+                            <Text style={styles.label}>
+                                To Date <Text style={{color: Colors.RED}}>*</Text>
+                            </Text>
+                            <DatePicker date={closeDate} setDate={setCloseDate} minDate={date && new Date(date)} />
                         </View>
                     </View>
-                )}
 
-                <BigButton
-                    title="Apply"
-                    loading={loading}
-                    onPress={() => {
-                        handleSave();
-                    }}
-                />
+                    {/* SELECT PARTY DROPDOWN ------------------------------------------------------------> */}
+                    <View style={styles.inputGroup}>
+                        <Text style={styles.label}>
+                            Select Leave Type <Text style={{color: Colors.RED}}>*</Text>
+                        </Text>
+                        <CustomDropdown
+                            data={userData?.leaveTypes}
+                            value={leaveType}
+                            setValue={setLeaveType}
+                            customDropdownStyle={styles.dropdown}
+                            customLabelField="name"
+                            customValueField="_id"
+                        />
+                    </View>
+
+                    {/* Half Day Toggle ----------------------------------------------------------------> */}
+                    <View style={styles.inputGroup}>
+                        <Text style={styles.label}>
+                            Do you want a half day?
+                            {/* <Text style={{color: Colors.RED}}>*</Text> */}
+                        </Text>
+                        <HalfDayToggle value={isHalfDay} onToggle={setIsHalfDay} />
+                    </View>
+
+                    {/* Mail Body */}
+                    {leaveType && (
+                        <View style={styles.inputGroup}>
+                            <Text style={styles.label}>
+                                Leave Reason <Text style={{color: Colors.RED}}>*</Text>
+                            </Text>
+                            <TextInput
+                                style={styles.textInput}
+                                value={mailBody}
+                                placeholder={generating ? 'Generating your mail body...' : 'Enter Your leave reason ...'}
+                                placeholderTextColor={Colors.GREY}
+                                onChangeText={setMailBody}
+                                multiline
+                                numberOfLines={4}
+                            />
+
+                            <View style={{flexDirection: 'row', justifyContent: 'space-between', marginTop: hp(2), alignItems: 'center'}}>
+                                {isAiMode ? (
+                                    <AnimatedTextInput
+                                        entering={FadeInLeft}
+                                        style={[styles.textInput, {minHeight: hp(5), maxHeight: hp(6), width: wp(75)}]}
+                                        value={prompt}
+                                        placeholder={'Enter Your Prompt ...'}
+                                        placeholderTextColor={Colors.GREY}
+                                        onChangeText={setPrompt}
+                                    />
+                                ) : (
+                                    <View />
+                                )}
+                                <BigButton
+                                    children={<Image source={require('../assets/icons/ai.png')} style={styles.aiIcon} />}
+                                    customStyle={{width: wp(12), borderRadius: 10, height: hp(6)}}
+                                    customMarginTop={{marginTop: 0}}
+                                    loading={generating}
+                                    onPress={generateResponse}
+                                    disabled={isAiMode && prompt.length === 0}
+                                />
+                            </View>
+                        </View>
+                    )}
+
+                    <BigButton
+                        title="Apply"
+                        loading={loading}
+                        onPress={() => {
+                            handleSave();
+                        }}
+                    />
+                </KeyboardAvoidingView>
             </ScrollView>
         </View>
     );

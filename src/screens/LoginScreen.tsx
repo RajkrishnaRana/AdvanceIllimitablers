@@ -54,8 +54,8 @@ export default function LoginScreen() {
 
                 return postData(url, {
                     ...data,
-                    deviceId: id,
-                    // deviceId: '4d49a0018cd8d36d',
+                    // deviceId: id,
+                    deviceId: '4d49a0018cd8d36d',
                 });
             } catch (error) {
                 return Promise.reject(error); // Reject the promise if there's an error
@@ -66,7 +66,7 @@ export default function LoginScreen() {
             if (data.status === false) {
                 Toast.show({
                     type: 'error',
-                    text1: data.msg || 'Error while loading, please try again',
+                    text1: data.msg || 'Error while login, please try again',
                     visibilityTime: 4000,
                 });
             }
@@ -149,7 +149,7 @@ export default function LoginScreen() {
                     title="Login"
                     onPress={handleSubmit(onSubmit)}
                     loading={mutation.status === 'pending'}
-                    customStyle={{marginBottom: hp(7)}}
+                    customMarginTop={{marginBottom: hp(7)}}
                 />
                 {/* <BigButton
                     title="Login"

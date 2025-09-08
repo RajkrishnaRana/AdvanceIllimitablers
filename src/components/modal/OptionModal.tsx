@@ -68,6 +68,7 @@ export default function OptionModal({
                                 title="Cancel"
                                 onPress={() => setModalVisible(false)}
                                 linearGradientColorArray={[Colors.GREY, Colors.GREY]}
+                                customMarginTop={{marginTop: 0}}
                                 customStyle={[styles.deleteModalButton]}
                                 customTextStyle={{fontSize: wp(4)}}
                             />
@@ -78,6 +79,7 @@ export default function OptionModal({
                                     title="Delete"
                                     onPress={onPress2}
                                     linearGradientColorArray={['rgba(255, 0, 0, 0.9)', 'rgba(255, 0, 0, 0.5)']}
+                                    customMarginTop={{marginTop: 0}}
                                     customStyle={[styles.deleteModalButton]}
                                     customTextStyle={{fontSize: wp(4)}}
                                 />
@@ -89,10 +91,8 @@ export default function OptionModal({
                                     title="Approve"
                                     onPress={onPress1}
                                     linearGradientColorArray={[Colors.GREEN, Colors.GREEN]}
-                                    customStyle={[
-                                        styles.deleteModalButton,
-                                        // {backgroundColor: Colors.GREEN},
-                                    ]}
+                                    customMarginTop={{marginTop: 0}}
+                                    customStyle={[styles.deleteModalButton]}
                                     customTextStyle={{fontSize: wp(4)}}
                                 />
                             )}
@@ -127,7 +127,6 @@ const styles = StyleSheet.create({
     deleteModalButton: {
         width: wp(25),
         height: hp(6),
-        marginTop: 0,
         borderRadius: wp(10),
     },
 });
