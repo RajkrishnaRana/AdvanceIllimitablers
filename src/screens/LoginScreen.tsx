@@ -54,8 +54,8 @@ export default function LoginScreen() {
 
                 return postData(url, {
                     ...data,
-                    // deviceId: id,
-                    deviceId: '4d49a0018cd8d36d',
+                    deviceId: id,
+                    // deviceId: '4d49a0018cd8d36d',
                 });
             } catch (error) {
                 return Promise.reject(error); // Reject the promise if there's an error
