@@ -1,23 +1,17 @@
-import {useQueries, useQuery} from '@tanstack/react-query';
+import {useQueries} from '@tanstack/react-query';
 import {useAuthStore} from '../store/authStore';
 import {postData} from '../utils/apiHelper';
-import {useMemo, useState} from 'react';
-import dayjs from 'dayjs';
-import customParseFormat from 'dayjs/plugin/customParseFormat';
-dayjs.extend(customParseFormat);
-
-const isTodayFromString = (dateStr: string): boolean => {
-    const cleaned = dateStr.replace(/(st|nd|rd|th)/, '');
-    const parsed = dayjs(cleaned, 'ddd, MMM D YYYY');
-    return parsed.isSame(dayjs(), 'day');
-};
+import {useEffect, useMemo, useRef, useState} from 'react';
+import {BirthdayCheerRef} from '../components/BirthdayCheer';
+import {todayOrNot} from '../utils/timeFunctions';
 
 export const useDashboard = () => {
-    const {logout, token, deviceId} = useAuthStore();
+    const {logout, token, deviceId, userData} = useAuthStore();
+    const cheerRef = useRef<BirthdayCheerRef>(null);
 
-    const [isToday, setIsToday] = useState(false);
+    const [isCheering, setIsCheering] = useState(false);
 
-    const fetchAttendance = async (date: Date, token: string, deviceId: string) => {
+    const fetchAttendance = async (date: Date, t: string, dId: string) => {
         const startDate = new Date(date);
         startDate.setDate(1);
 
@@ -26,8 +20,8 @@ export const useDashboard = () => {
         endDate.setDate(0);
 
         const payload = {
-            token,
-            deviceId,
+            t,
+            dId,
             env: 'Development',
             dateFrom: startDate.getTime(),
             dateTo: endDate.getTime(),
@@ -50,16 +44,20 @@ export const useDashboard = () => {
             const url = 'https://illimitable.in/app/mobile/events-plus.json';
             const res = await postData(url, initialPostData, logout);
             console.log(res.doc);
-            return res;
+
+            const todayEvents = res.doc?.events?.filter((event: {date: string; name: string; holiday: boolean}) => todayOrNot(event));
+            // console.log('todayEvents', todayEvents);
+
+            return todayEvents ?? [];
         } catch (error) {
             console.log(error);
         }
     }
 
-    const [{isLoading: eventLoading, error, data}, {data: attendanceData = [], isLoading}] = useQueries({
+    const [{isLoading: eventLoading, data}, {data: attendanceData = [], isLoading}] = useQueries({
         queries: [
             {
-                queryKey: ['announceMents'],
+                queryKey: ['today-events'],
                 queryFn: fetchData,
             },
             {
@@ -98,10 +96,43 @@ export const useDashboard = () => {
         };
     }, [attendanceData]);
 
+    // BIRTHDAY CELEBRATION ------------------------->
+    useEffect(() => {
+        // build today in the same format that comes from the server
+        // const todayStr = dayjs().format('ddd, MMM D[th] YYYY'); // or [st]/[nd]/[rd] if you care
+        // const evt = {date: todayStr, name: "Rajkrishna Rana's Birthday"};
+        const evt = data?.doc?.events?.[0];
+        if (!evt) {
+            return;
+        }
+
+        // 1. does the name contain “birthday” (case-insensitive)?
+        const isBirthday = /birthday/i.test(evt.name);
+
+        // 2. is the date today?
+        const isToday = todayOrNot(evt);
+
+        // console.log('isBirthday', isBirthday);
+        // console.log('isToday', isToday, cleanDateStr);
+
+        const userName = evt.name.replace(/'s?\s*Birthday$/i, '');
+        console.log(userData.name, userName);
+
+        if (isBirthday && isToday && userName === userData?.name) {
+            cheerRef.current?.show();
+            setIsCheering(true);
+            const t = setTimeout(() => setIsCheering(false), 5000);
+            return () => clearTimeout(t);
+        }
+    }, [data, userData.name]);
+
     return {
         isLoading,
         attendanceSummary,
         eventLoading,
         data,
+        cheerRef,
+        isCheering,
+        setIsCheering,
     };
 };

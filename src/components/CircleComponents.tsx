@@ -4,6 +4,7 @@ import {widthPercentageToDP as wp, heightPercentageToDP as hp} from 'react-nativ
 import Animated, {FadeInDown, useAnimatedProps, useDerivedValue, useSharedValue, withTiming} from 'react-native-reanimated';
 import {useEffect} from 'react';
 import AnimateableText from 'react-native-animateable-text';
+import React from 'react';
 
 interface CircularProgressProps {
     size: number;
@@ -14,6 +15,7 @@ interface CircularProgressProps {
     textValue: number;
     leaveBalanceOrNot?: boolean;
     customTextStyle?: StyleProp<TextStyle>;
+    left: number;
 }
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -23,15 +25,14 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
     strokeWidth,
     percentage,
     color,
-    children,
     textValue,
     leaveBalanceOrNot = false,
     customTextStyle,
+    left,
 }) => {
+    const isFloat = Number.isFinite(left) && !Number.isInteger(left);
+    // console.log('percentage', percentage);
     // Validate props
-    if (!size || size <= 0 || !strokeWidth || strokeWidth <= 0 || isNaN(percentage)) {
-        return null; // Render nothing if props are invalid
-    }
 
     const radius = (size - strokeWidth) / 2.1;
     const circumference = radius * 2 * Math.PI;
@@ -45,7 +46,7 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
             // Reset or cancel the animation on unmount
             progress.value = 0; // Reset to initial value
         };
-    }, [percentage]);
+    }, [percentage, progress]);
 
     const animatedProps = useAnimatedProps(() => ({
         strokeDashoffset: circumference * (1 - progress.value),
@@ -53,18 +54,15 @@ export const CircularProgress: React.FC<CircularProgressProps> = ({
 
     const progressText = useDerivedValue(() => {
         const raw = textValue * progress.value; // e.g. 5.5
-        return raw.toFixed(1); // "5.5", "2.0", "0.5"
+        return isFloat ? raw.toFixed(1) : raw.toFixed(0); // "5.5", "2.0", "0.5"
     });
 
+    if (!size || size <= 0 || !strokeWidth || strokeWidth <= 0 || isNaN(percentage)) {
+        return null; // Render nothing if props are invalid
+    }
+
     return (
-        <View
-            style={{
-                width: size,
-                height: size,
-                alignItems: 'center',
-                justifyContent: 'center',
-                // backgroundColor: 'red',
-            }}>
+        <View style={[styles.container, {width: size, height: size}]}>
             <Svg width={size} height={size}>
                 <Circle stroke="#E6E6E6" fill="none" cx={size / 2} cy={size / 2} r={radius} strokeWidth={strokeWidth} />
                 <AnimatedCircle
@@ -104,21 +102,23 @@ interface SmallCircularProgress {
 }
 
 export const SmallCircularProgress: React.FC<SmallCircularProgress> = ({maxCount, size, days, color, title}) => {
-    // if (isNaN(maxCount) || isNaN(days)) {
-    //     return null; // Render nothing if data is invalid
-    // }
     const left = Math.max((maxCount ?? 0) - (days ?? 0), 0);
     const pct = maxCount === 0 ? 0 : (left / maxCount) * 100;
 
     return (
         <View style={styles.smallCircleContainer}>
-            <CircularProgress size={size} strokeWidth={4} percentage={pct} color={color} textValue={maxCount} />
+            <CircularProgress size={size} strokeWidth={4} percentage={pct} color={color} textValue={Number(maxCount)} left={Number(left)} />
             <Text style={styles.smallCircleTitle}>{title}</Text>
         </View>
     );
 };
 
 const styles = StyleSheet.create({
+    container: {
+        alignItems: 'center',
+        justifyContent: 'center',
+        // backgroundColor: 'red',
+    },
     mainCircleContainer: {
         flexDirection: 'row',
         justifyContent: 'space-between',

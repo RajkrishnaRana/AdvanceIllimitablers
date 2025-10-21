@@ -24,7 +24,7 @@ export type LoginDataType = z.infer<typeof loginSchema>;
 
 export default function LoginScreen() {
     // GLOBAL STATES ------------------------->
-    const {login, deviceId, setDeviceId, email, setTokens} = useAuthStore();
+    const {login, setDeviceId, email, setTokens} = useAuthStore();
 
     // FORM HOOKS ---------------->
     const {
@@ -49,13 +49,13 @@ export default function LoginScreen() {
                 // console.log({
                 //     ...data,
                 //     deviceId: id,
-                //     // deviceId: '4d49a0018cd8d36d',
+                //     // deviceId: 'f4f81fbde6fd0559',
                 // });
 
                 return postData(url, {
                     ...data,
                     deviceId: id,
-                    // deviceId: '4d49a0018cd8d36d',
+                    // deviceId: 'f4f81fbde6fd0559',
                 });
             } catch (error) {
                 return Promise.reject(error); // Reject the promise if there's an error
@@ -85,7 +85,7 @@ export default function LoginScreen() {
             console.log(error);
             Toast.show({
                 type: 'error',
-                text1: 'Error while loading, please try again',
+                text1: `${error}` || 'Error while login, please try again',
                 visibilityTime: 4000,
             });
         },

@@ -30,7 +30,7 @@ export default function ProfileImage() {
 const styles = StyleSheet.create({
     container: {
         marginHorizontal: wp(5),
-        marginTop: hp(6),
+        marginTop: hp(2),
         flexDirection: 'row',
         alignItems: 'center',
         gap: wp(4),

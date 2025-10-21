@@ -6,7 +6,7 @@ import {dayNames, monthNames} from '../../constants/dayMonth';
 import CheckButton from '../buttons/CheckButton2';
 import TimeRecord from '../TimeRecord';
 import {recordTimeIcons} from '../../constants/bottomTabIcons';
-import {useMutation} from '@tanstack/react-query';
+import {useMutation, useQueryClient} from '@tanstack/react-query';
 import {postData} from '../../utils/apiHelper';
 import {useAuthStore} from '../../store/authStore';
 import Geolocation from 'react-native-geolocation-service';
@@ -24,6 +24,8 @@ export type CheckTime = {
 };
 
 export default function ClockCard() {
+    const queryClient = useQueryClient();
+
     // GLOBAL STATES ------------------------->
     const {token, deviceId, userData, logout} = useAuthStore();
     const {checkInTime, setCheckInTime, checkOutTime, setCheckOutTime, totalTime, setTotalTime} = useAttendanceStore();
@@ -31,7 +33,6 @@ export default function ClockCard() {
     // LOCAL STATES ------------------------->
     const [currentTime, setCurrentTime] = useState(new Date());
     const [diffTime, setDiffTime] = useState<string | null>(null);
-    const [isModalVisible, setModalVisible] = useState(false);
     const [secretModeActivated, setSecretModeActivated] = useState(false);
 
     // console.log(userData);
@@ -141,7 +142,6 @@ export default function ClockCard() {
 
                     // Here check if the user is under the radius and also the time isn't greater than 6pm
                     if (!valid && new Date().getHours() < 18) {
-                        setSecretModeActivated(false);
                         throw new Error('You are out of range to use this mode');
                     }
                     const payload = {...(data as object), location: pickRandomLocation()};
@@ -169,6 +169,8 @@ export default function ClockCard() {
                 text1: data?.msg,
                 visibilityTime: 4000,
             });
+            setSecretModeActivated(false);
+            queryClient.invalidateQueries({queryKey: ['my-attendance-today']});
 
             if (!checkInTime) {
                 setCheckInTime({
@@ -196,12 +198,12 @@ export default function ClockCard() {
     useEffect(() => {
         const checkUserStatus = async () => {
             try {
-                const url = 'https://illimitable.in/app/mobile/user-status-check.json';
+                const url2 = 'https://illimitable.in/app/mobile/user-status-check.json';
                 const payload = {
                     userToken: token,
                 };
 
-                const res = await postData(url, payload);
+                const res = await postData(url2, payload);
                 if (!res.status) {
                     Toast.show({
                         type: 'error',
@@ -214,7 +216,7 @@ export default function ClockCard() {
                 if (!res?.doc?.attendence) {
                     Toast.show({
                         type: 'info',
-                        text1: `You are not logged in for today`,
+                        text1: 'You are not logged in for today',
                         visibilityTime: 4000,
                     });
 
@@ -231,7 +233,7 @@ export default function ClockCard() {
         };
 
         checkUserStatus();
-    }, []);
+    }, [setCheckInTime, token]);
 
     // LOCAL FUNCTION ---------------------------->
     const handleCheckButton = () => {
@@ -315,11 +317,11 @@ export default function ClockCard() {
     // // Calculate total hrs
     useEffect(() => {
         if (checkInTime && checkOutTime) {
-            const diffTime = checkOutTime?.exactTime - checkInTime?.exactTime;
+            const diffT = checkOutTime?.exactTime - checkInTime?.exactTime;
 
-            const hours = Math.floor(diffTime / (1000 * 60 * 60));
-            const minutes = Math.floor((diffTime % (1000 * 60 * 60)) / (1000 * 60));
-            const seconds = Math.floor((diffTime % (1000 * 60)) / 1000);
+            const hours = Math.floor(diffT / (1000 * 60 * 60));
+            const minutes = Math.floor((diffT % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diffT % (1000 * 60)) / 1000);
 
             const showtime = `${hours}:${minutes}:${seconds}`;
             // console.log(showtime);
@@ -327,7 +329,7 @@ export default function ClockCard() {
             setTotalTime({showTime: showtime, exactTime: new Date().getTime()});
             setDiffTime(null);
         }
-    }, [checkInTime, checkOutTime]);
+    }, [checkInTime, checkOutTime, setTotalTime]);
 
     return (
         <View style={styles.container}>

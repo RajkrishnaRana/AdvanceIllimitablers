@@ -1,5 +1,5 @@
-import React, {useMemo, useRef, useState} from 'react';
-import {View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, RefreshControl, FlatList, InteractionManager} from 'react-native';
+import React, {useState} from 'react';
+import {View, Text, StyleSheet, TouchableOpacity, RefreshControl} from 'react-native';
 import CustomTabHeader from '../components/CustomTabHeader';
 import {widthPercentageToDP as wp, heightPercentageToDP as hp} from 'react-native-responsive-screen';
 import {Colors} from '../common/colors';
@@ -50,7 +50,7 @@ const MyLeaveScreen = () => {
         return res?.doc;
     };
 
-    const {isLoading, error, data} = useQuery({
+    const {data} = useQuery({
         queryKey: ['myLeaveBalance'],
         queryFn: fetchData,
         staleTime: 0,
@@ -92,9 +92,10 @@ const MyLeaveScreen = () => {
                     strokeWidth={16}
                     percentage={totalPct}
                     color="#C183E3"
-                    textValue={totalLeaves} // Send the max Value for the animation calculation
+                    textValue={Number(totalLeaves)} // Send the max Value for the animation calculation
                     leaveBalanceOrNot
                     customTextStyle={styles.balanceNumber}
+                    left={Number(totalLeft)}
                 />
 
                 {/* Sick Leaves */}
@@ -110,24 +111,11 @@ const MyLeaveScreen = () => {
             {/* Leave Stats */}
             <View style={styles.statsContainer}>
                 <View style={styles.statItem}>
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                        }}>
-                        {/* <View style={styles.statDot} /> */}
-                        <Text style={styles.statLabel}>Total Leave</Text>
-                    </View>
+                    <Text style={styles.statLabel}>Total Leave</Text>
                     <Text style={styles.statValue}>{data?.totalLeaves}</Text>
                 </View>
                 <View style={styles.statItem}>
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                        }}>
-                        <Text style={styles.statLabel}>Used Leave</Text>
-                    </View>
+                    <Text style={styles.statLabel}>Used Leave</Text>
                     <Text style={styles.statValue}>{data?.usedLeaves}</Text>
                 </View>
             </View>
@@ -160,7 +148,9 @@ const MyLeaveScreen = () => {
             }
 
             /* 2.  Ignore tiny shakes while settling */
-            if (Math.abs(delta) < 4) return;
+            if (Math.abs(delta) < 4) {
+                return;
+            }
 
             /* 3.  Normal up / down logic */
             if (delta > 4) {
@@ -191,6 +181,7 @@ const MyLeaveScreen = () => {
                 stickyHeaderIndices={[2]} // Keep the tabsContainer sticky
                 contentContainerStyle={styles.scrollViewStyle}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+                showsVerticalScrollIndicator={false}
             />
 
             {/* Floating Action Button with Animated Opacity */}
@@ -252,14 +243,14 @@ const styles = StyleSheet.create({
         height: wp(16),
         alignItems: 'center',
         justifyContent: 'center',
-        top: hp(85),
+        top: hp(82),
         right: wp(6),
         backgroundColor: Colors.LIGHT_BLUE,
         borderRadius: wp(10),
         boxShadow: '0 2px 4px rgba(0, 0, 0, 0.5)',
     },
     fabIcon: {
-        fontSize: 24,
+        fontSize: wp(8),
         color: 'white',
     },
     fabButton: {

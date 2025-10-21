@@ -1,11 +1,9 @@
-import {Image, ImageSourcePropType, StyleSheet, Text, View} from 'react-native';
+import {Image, ImageSourcePropType, StyleSheet, Text} from 'react-native';
 import React from 'react';
 import {Colors} from '../common/colors';
-import {
-    widthPercentageToDP as wp,
-    heightPercentageToDP as hp,
-} from 'react-native-responsive-screen';
+import {widthPercentageToDP as wp, heightPercentageToDP as hp} from 'react-native-responsive-screen';
 import {CheckTime} from './cards/ClockCard';
+import Animated, {FadeInDown} from 'react-native-reanimated';
 
 interface Props {
     imgSrc: ImageSourcePropType;
@@ -17,13 +15,11 @@ export default function TimeRecord({imgSrc, title, time}: Props) {
     const finalTime = time?.showTime;
 
     return (
-        <View style={styles.container}>
+        <Animated.View style={styles.container} entering={FadeInDown.springify()}>
             <Image source={imgSrc} style={styles.img} />
-            <Text style={{color: Colors.PRIMARY, fontWeight: 'bold'}}>
-                {finalTime ? finalTime : '-- : --'}
-            </Text>
+            <Text style={styles.finalTime}>{finalTime ? finalTime : '-- : --'}</Text>
             <Text style={{color: Colors.GREY}}>{title}</Text>
-        </View>
+        </Animated.View>
     );
 }
 
@@ -37,4 +33,5 @@ const styles = StyleSheet.create({
         tintColor: Colors.PRIMARY,
         marginBottom: hp(0.5),
     },
+    finalTime: {color: Colors.PRIMARY, fontWeight: 'bold'},
 });
