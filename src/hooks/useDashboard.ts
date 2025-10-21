@@ -20,8 +20,8 @@ export const useDashboard = () => {
         endDate.setDate(0);
 
         const payload = {
-            t,
-            dId,
+            token: t,
+            deviceId: dId,
             env: 'Development',
             dateFrom: startDate.getTime(),
             dateTo: endDate.getTime(),

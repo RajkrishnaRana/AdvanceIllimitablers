@@ -5,9 +5,9 @@ import DashboardScreen from '../screens/DashboardScreen';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {useAuthStore} from '../store/authStore';
 import CustomTabBar from './CustomTabBar';
-import {Alert, Image, ImageSourcePropType} from 'react-native';
+import {Image, ImageSourcePropType} from 'react-native';
 import {bottomTabIcons} from '../constants/bottomTabIcons';
-import {memo, useEffect, useState} from 'react';
+import React, {memo, useEffect, useState} from 'react';
 import MyAttendanceScreen from '../screens/MyAttendanceScreen';
 import {postData} from '../utils/apiHelper';
 import SplashScreen from '../screens/SplashScreen';
@@ -147,49 +147,51 @@ export default function MainRoute() {
     const {isAuthenticated, email, token, logout} = useAuthStore();
     const [isNoInternet, setIsNoInternet] = useState(false);
 
-    // Token Validation Check ------------------>
-    const fetchData = async () => {
-        try {
-            setIsLoading(true);
-            const url = 'https://illimitable.in/app/mobile/validate-token.json';
-            const res = await postData(url, {token: token});
-
-            if (res.tokenExpired === true && token !== null) {
-                Toast.show({
-                    type: 'info',
-                    text1: 'Token is Expired',
-                    visibilityTime: 4000,
-                });
-
-                logout(); // Logout if token is invalid
-                queryClient.clear();
-                return;
-            }
-        } catch (error) {
-            if (error instanceof TypeError && error.message === 'Network request failed') {
-                setIsNoInternet(true);
-            } else {
-                console.error('Token validation error:', error);
-
-                if (email !== null && token !== null) {
-                    Toast.show({
-                        type: 'error',
-                        text1: `${error}`,
-                        visibilityTime: 4000,
-                    });
-                    logout(); // Logout if token validation failed
-                    queryClient.clear();
-                }
-            }
-        } finally {
-            setTimeout(() => {
-                setIsLoading(false); // Hide splash screen after validation
-            }, 200); // Optional delay for splash effect
-        }
-    };
-
     // User Net connection checking event -------------->
     useEffect(() => {
+        // Token Validation Check ------------------>
+        const fetchData = async () => {
+            try {
+                setIsLoading(true);
+                const url = 'https://illimitable.in/app/mobile/validate-token.json';
+
+                console.log({token});
+                const res = await postData(url, {token});
+
+                if (res?.tokenExpired === true && token !== null) {
+                    Toast.show({
+                        type: 'info',
+                        text1: 'Token Expires, Please login again',
+                        visibilityTime: 4000,
+                    });
+
+                    logout(); // Logout if token is invalid
+                    queryClient.clear();
+                    return;
+                }
+            } catch (error) {
+                if (error instanceof TypeError && error.message === 'Network request failed') {
+                    setIsNoInternet(true);
+                } else {
+                    console.error('Token validation error:', error);
+
+                    if (email !== null && token !== null) {
+                        Toast.show({
+                            type: 'error',
+                            text1: `${error}`,
+                            visibilityTime: 4000,
+                        });
+                        logout(); // Logout if token validation failed
+                        queryClient.clear();
+                    }
+                }
+            } finally {
+                setTimeout(() => {
+                    setIsLoading(false); // Hide splash screen after validation
+                }, 200); // Optional delay for splash effect
+            }
+        };
+
         const checkInternet = NetInfo.addEventListener(state => {
             if (!state.isConnected) {
                 setIsNoInternet(true);
@@ -200,9 +202,11 @@ export default function MainRoute() {
         return () => {
             checkInternet();
         };
-    }, []);
+    }, [token, email, logout, queryClient]);
 
-    if (isNoInternet) return <NoInternetScreen setIsNoInternet={setIsNoInternet} />;
+    if (isNoInternet) {
+        return <NoInternetScreen setIsNoInternet={setIsNoInternet} />;
+    }
 
     if (isLoading) {
         return <SplashScreen />; // Show SplashScreen while checking authentication
